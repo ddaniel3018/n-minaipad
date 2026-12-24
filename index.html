@@ -93,6 +93,10 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 dialog form{padding:22px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 dialog h2,dialog .full{grid-column:1/-1}
 dialog .act{grid-column:1/-1;display:flex;gap:10px;justify-content:end;flex-wrap:wrap;margin-top:6px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+summary::before{content:"+";width:1.2em;color:var(--acc2)}
+details[open]>summary::before{content:"−"}
+.prob{color:var(--acc2);font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:15px;z-index:9}
 .toast[hidden]{display:none}
 .cfg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
@@ -113,6 +117,7 @@ dialog .act{grid-column:1/-1;display:flex;gap:10px;justify-content:end;flex-wrap
       <a href="#personal">Personal</a>
       <a href="#nomina">Nómina</a>
       <a href="#gastos">Gastos</a>
+      <a href="#dgii">DGII</a>
       <a href="#ajustes">Ajustes</a>
     </nav>
   </div>
@@ -197,6 +202,21 @@ dialog .act{grid-column:1/-1;display:flex;gap:10px;justify-content:end;flex-wrap
     <div class="card" id="g_list"></div>
   </section>
 
+  <section id="dgii" hidden>
+    <div class="bar">
+      <h2>Formato 606 · Compras y gastos</h2>
+      <div class="row">
+        <label>Mes a reportar<input type="month" id="d_mes"></label>
+        <button id="d_csv">CSV para el contador</button>
+        <button class="p" id="d_txt">Generar 606 (TXT)</button>
+      </div>
+    </div>
+    <div class="kpis" id="d_kpis"></div>
+    <div class="card" id="d_pend" style="margin-bottom:16px"></div>
+    <div class="card" id="d_list"></div>
+    <p class="note">Antes de enviarlo, pasa el archivo por la herramienta de pre-validación de la DGII y súbelo en la Oficina Virtual. Los montos salen de lo que registraste: compáralos con tus facturas.</p>
+  </section>
+
   <section id="ajustes" hidden>
     <div class="bar"><h2>Ajustes</h2><button class="p" id="a_save">Guardar ajustes</button></div>
     <div class="grid">
@@ -274,13 +294,35 @@ dialog .act{grid-column:1/-1;display:flex;gap:10px;justify-content:end;flex-wrap
   <h2 id="dGasT">Gasto</h2>
   <label class="full">Concepto<input id="g_con" required></label>
   <label>Fecha<input id="g_fec" type="date" required></label>
-  <label>Monto (RD$)<input id="g_mon" type="number" step="0.01" min="0" inputmode="decimal" required></label>
+  <label>Total de la factura (RD$)<input id="g_mon" type="number" step="0.01" min="0" inputmode="decimal" required></label>
   <label>Categoría<input id="g_cat2" list="dlCats" required></label>
   <label>Obra o proyecto<input id="g_obra" list="dlObras"></label>
   <label>Proveedor<input id="g_prov" list="dlProv"></label>
   <label>NCF o comprobante<input id="g_ncf"></label>
-  <label>Método de pago<select id="g_met"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Cheque</option><option>Crédito</option></select></label>
+  <label>Método de pago<select id="g_met"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option><option>Cheque</option><option>Crédito</option><option>Permuta</option><option>Nota de crédito</option><option>Mixto</option></select></label>
   <label class="full">Nota<input id="g_nota"></label>
+  <details class="full" id="g_fis"><summary>Datos para la DGII (606)</summary>
+    <div class="cfg" style="margin-top:12px">
+      <label>RNC o cédula del proveedor<input id="f_rnc" inputmode="numeric"></label>
+      <label>Tipo de gasto<select id="f_tipo"></select></label>
+      <label>La compra es de<select id="f_bs"><option value="b">Bienes</option><option value="s">Servicios</option><option value="m">Bienes y servicios</option></select></label>
+      <label id="f_servL">Parte en servicios, sin ITBIS<input id="f_serv" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>ITBIS facturado<input id="f_itbis" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>Propina legal<input id="f_prop" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>ISC<input id="f_isc" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>Otros impuestos o tasas<input id="f_otros" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>ITBIS llevado al costo<input id="f_costo" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>ITBIS sujeto a proporcionalidad<input id="f_propor" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>NCF que modifica (notas)<input id="f_mod" autocapitalize="characters"></label>
+      <label>Reportar en el mes<input id="f_per" type="month"></label>
+      <label>Fecha de pago<input id="f_pago" type="date"></label>
+      <label>ITBIS retenido<input id="f_ritbis" type="number" step="0.01" min="0" inputmode="decimal"></label>
+      <label>Tipo de retención de ISR<select id="f_tisr"></select></label>
+      <label>ISR retenido<input id="f_risr" type="number" step="0.01" min="0" inputmode="decimal"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button type="button" id="f_18">Calcular ITBIS 18%</button></div>
+    <p class="note" id="f_sum" aria-live="polite"></p>
+  </details>
   <div class="act"><button type="button" class="x" id="g_del">Eliminar</button><button type="button" id="g_cancel">Cancelar</button><button class="p">Guardar</button></div>
 </form></dialog>
 
@@ -338,7 +380,7 @@ const DEF={empresa:'',rnc:'',afp:2.87,sfs:3.04,topeAfp:0,topeSfs:0,afpP:7.10,sfs
   cats:['Materiales','Combustible','Transporte','Alquiler de equipos','Herramientas','Alimentación','Servicios','Oficina','Impuestos','Otros'],obras:[]};
 
 let db=null,cfg={...DEF},emps=[],gastos=[],noms=[],readOnly=false;
-const S={tab:'resumen',mes:thisMonth,q:'',inact:false,gq:'',gmes:thisMonth,gcat:'',nomId:null};
+const S={tab:'resumen',mes:thisMonth,q:'',inact:false,gq:'',gmes:thisMonth,dmes:thisMonth,gcat:'',nomId:null};
 let cur=null,curDirty=false,saving=false,again=false,saveT=null;
 
 /* ---------- cálculo ---------- */
@@ -424,7 +466,7 @@ function hbars(el,obj,accent){
 function rResumen(){
   const m=S.mes;$('#r_mes').value=m;$('#resTitle').textContent='Egresos de '+mLabel(m);
   const N=monthNom(m);const gs=gastos.filter(g=>(g.fecha||'').startsWith(m));
-  const gt=gs.reduce((s,g)=>s+num(g.monto),0);const tot=N.costo+gt;
+  const gt=gs.reduce((s,g)=>s+gMonto(g),0);const tot=N.costo+gt;
   $('#r_total').textContent=money(tot);
   const pn=tot?N.costo/tot*100:0;
   $('#r_scale').innerHTML=tot?`<div style="width:${pn}%;background:var(--bar)" title="Nómina"></div><div style="width:${100-pn}%;background:var(--acc)" title="Gastos"></div>`:'';
@@ -432,10 +474,10 @@ function rResumen(){
   $('#r_leg').innerHTML=`<span><i style="background:var(--bar)"></i>Nómina ${money(N.costo)} · ${pn.toFixed(0)}%</span><span><i style="background:var(--acc)"></i>Gastos ${money(gt)} · ${(tot?100-pn:0).toFixed(0)}%</span>`;
   const act=emps.filter(e=>e.activo!==false).length;
   $('#r_kpis').innerHTML=[['Personal activo',act],['Neto pagado a empleados',money(N.neto)],['Retenciones (AFP, SFS, ISR)',money(N.ret)],['Aportes del empleador',money(N.pat)],['Gastos registrados',gs.length]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
-  const cat={};gs.forEach(g=>{const k=g.cat||'Otros';cat[k]=(cat[k]||0)+num(g.monto)});hbars($('#r_cat'),cat,true);
-  const ob={...N.porObra};gs.forEach(g=>{const k=g.obra||'Sin obra';ob[k]=(ob[k]||0)+num(g.monto)});hbars($('#r_obra'),ob,false);
+  const cat={};gs.forEach(g=>{const k=g.cat||'Otros';cat[k]=(cat[k]||0)+gMonto(g)});hbars($('#r_cat'),cat,true);
+  const ob={...N.porObra};gs.forEach(g=>{const k=g.obra||'Sin obra';ob[k]=(ob[k]||0)+gMonto(g)});hbars($('#r_obra'),ob,false);
   const [y,mm]=m.split('-').map(Number);const hist=[];
-  for(let i=5;i>=0;i--){const d=new Date(y,mm-1-i,1);const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;hist.push([k,monthNom(k).costo,gastos.filter(g=>(g.fecha||'').startsWith(k)).reduce((s,g)=>s+num(g.monto),0)])}
+  for(let i=5;i>=0;i--){const d=new Date(y,mm-1-i,1);const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;hist.push([k,monthNom(k).costo,gastos.filter(g=>(g.fecha||'').startsWith(k)).reduce((s,g)=>s+gMonto(g),0)])}
   const mx=Math.max(1,...hist.map(h=>h[1]+h[2]));
   $('#r_hist').innerHTML=hist.map(([k,a,b])=>`<div class="c ${k===m?'on':''}" title="${mLabel(k)}: ${money(a+b)}"><div class="s"><div style="height:${(b/mx*100).toFixed(1)}%;background:var(--acc)"></div><div style="height:${(a/mx*100).toFixed(1)}%;background:var(--bar)"></div></div><div style="margin-top:6px">${MESES[+k.slice(5)-1]}</div></div>`).join('');
   $('#r_note').textContent=(N.bor?`Incluye ${N.bor} nómina${N.bor>1?'s':''} sin cerrar. `:'')+'El costo de nómina suma el salario bruto y los aportes del empleador; las nóminas cuentan en el mes de su fecha final.';
@@ -537,8 +579,8 @@ function rGastos(){
   if(!gastos.length){el.innerHTML=`<div class="empty"><h3>Sin gastos registrados</h3><p>Anota cada compra o pago con su categoría, obra y comprobante fiscal para ver en qué se va el dinero.</p><button class="p" data-act="newGas">Registrar el primer gasto</button></div>`;return}
   const list=gFiltered();
   if(!list.length){el.innerHTML='<div class="empty mut">No hay gastos con estos filtros.</div>';return}
-  const tot=list.reduce((s,g)=>s+num(g.monto),0);
-  el.innerHTML=`<table class="stack"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Obra</th><th>Proveedor / NCF</th><th class="n">Monto</th></tr></thead><tbody>${list.map(g=>`<tr><td style="white-space:nowrap">${fDate(g.fecha)}</td><td><button class="x" style="padding:0;color:var(--ink);font-weight:500;text-align:left;min-height:0" data-act="editGas" data-id="${esc(g.id)}">${esc(g.concepto)}</button><div class="mut">${esc(g.metodo||'')}</div></td><td>${esc(g.cat||'')}</td><td>${esc(g.obra||'')}</td><td>${esc(g.prov||'')}<div class="mut">${esc(g.ncf||'')}</div></td><td class="n">${money(g.monto)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${list.length} gasto${list.length>1?'s':''}</td><td></td><td></td><td></td><td class="n">${money(tot)}</td></tr></tfoot></table>`;
+  const tot=list.reduce((s,g)=>s+gMonto(g),0);
+  el.innerHTML=`<table class="stack"><thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Obra</th><th>Proveedor / NCF</th><th class="n">Monto</th></tr></thead><tbody>${list.map(g=>`<tr><td style="white-space:nowrap">${fDate(g.fecha)}</td><td><button class="x" style="padding:0;color:var(--ink);font-weight:500;text-align:left;min-height:0" data-act="editGas" data-id="${esc(g.id)}">${esc(g.concepto)}</button><div class="mut">${esc(g.metodo||'')}</div></td><td>${esc(g.cat||'')}</td><td>${esc(g.obra||'')}</td><td>${esc(g.prov||'')}<div class="mut">${esc(g.ncf||'')}</div></td><td class="n">${money(gMonto(g))}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${list.length} gasto${list.length>1?'s':''}</td><td></td><td></td><td></td><td class="n">${money(tot)}</td></tr></tfoot></table>`;
 }
 function gFiltered(){const q=S.gq.toLowerCase();return gastos.filter(g=>(!S.gmes||(g.fecha||'').startsWith(S.gmes))&&(!S.gcat||g.cat===S.gcat)&&(!q||[g.concepto,g.prov,g.ncf,g.obra,g.nota].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''))}
 let editGas=null;
@@ -546,7 +588,103 @@ function openGas(id){
   editGas=id?gastos.find(g=>g.id===id):null;const g=editGas||{fecha:today,metodo:'Efectivo'};
   $('#dGasT').textContent=editGas?'Editar gasto':'Registrar gasto';
   $('#g_con').value=g.concepto||'';$('#g_fec').value=g.fecha||today;$('#g_mon').value=g.monto??'';$('#g_cat2').value=g.cat||'';$('#g_obra').value=g.obra||'';
-  $('#g_prov').value=g.prov||'';$('#g_ncf').value=g.ncf||'';$('#g_met').value=g.metodo||'Efectivo';$('#g_nota').value=g.nota||'';$('#g_del').hidden=!editGas;$('#dGas').showModal();
+  $('#g_prov').value=g.prov||'';$('#g_ncf').value=g.ncf||'';$('#g_met').value=g.metodo||'Efectivo';$('#g_nota').value=g.nota||'';$('#g_del').hidden=!editGas;fisOpen(g);$('#dGas').showModal();
+}
+
+/* ---------- DGII: formato 606 ---------- */
+const TGASTO=['Gastos de personal','Trabajos, suministros y servicios','Arrendamientos','Gastos de activos fijos','Gastos de representación','Otras deducciones admitidas','Gastos financieros','Gastos extraordinarios','Compras y gastos del costo de venta','Adquisiciones de activos','Gastos de seguros'];
+const TISR=['Alquileres','Honorarios por servicios','Otras rentas','Rentas presuntas','Intereses a personas jurídicas','Intereses a personas físicas','Proveedores del Estado','Juegos telefónicos','Ganadería de carne bovina'];
+const FPAGO={Efectivo:'01',Cheque:'02',Transferencia:'02',Tarjeta:'03','Crédito':'04',Permuta:'05','Nota de crédito':'06',Mixto:'07'};
+const C606=['RNC o Cédula','Tipo Id','Tipo Bienes y Servicios','NCF','NCF Modificado','Fecha Comprobante','Fecha Pago','Monto Servicios','Monto Bienes','Total Facturado','ITBIS Facturado','ITBIS Retenido','ITBIS Proporcionalidad','ITBIS al Costo','ITBIS por Adelantar','ITBIS Percibido','Tipo Retención ISR','Monto Retención Renta','ISR Percibido','ISC','Otros Impuestos','Propina Legal','Forma de Pago'];
+const NCF606=['B01','B03','B04','B11','B13','B14','B15','B17','E31','E33','E34','E41','E43','E44','E45','E47'];
+const FNUM=['serv','itbis','prop','isc','otros','costo','propor','ritbis','risr'],FTXT=['rnc','tipo','bs','per','pago','tisr'];
+const opts=(a,z)=>`<option value="">${z}</option>`+a.map((t,i)=>`<option value="${pad(i+1)}">${pad(i+1)} · ${t}</option>`).join('');
+$('#f_tipo').innerHTML=opts(TGASTO,'Selecciona');$('#f_tisr').innerHTML=opts(TISR,'Ninguna');
+const digits=v=>String(v||'').replace(/\D/g,'');
+const cleanNcf=v=>String(v||'').toUpperCase().replace(/[\s-]/g,'');
+const esNC=ncf=>/^(B04|E34)/.test(cleanNcf(ncf));
+const gMonto=g=>esNC(g.ncf)?-num(g.monto):num(g.monto);
+const mismoNcf=(a,b)=>{if(!a.ncf||cleanNcf(a.ncf)!==cleanNcf(b.ncf))return false;const x=digits(a.fis?.rnc),y=digits(b.fis?.rnc);return !x||!y||x===y};
+function idOk(d){ // dígito verificador: RNC (módulo 11) o cédula (Luhn)
+  if(d.length===9){const w=[7,9,8,6,5,4,3,2],r=w.reduce((s,k,i)=>s+k*+d[i],0)%11;return +d[8]===(r===0?2:r===1?1:11-r)}
+  let s=0;for(let i=0;i<10;i++){const k=+d[i]*(i%2?2:1);s+=k>9?k-9:k}return +d[10]===(10-s%10)%10;
+}
+function base606(g){const f=g.fis||{},sub=r2(num(g.monto)-num(f.itbis)-num(f.isc)-num(f.otros)-num(f.prop));
+  const serv=f.bs==='s'?sub:f.bs==='m'?num(f.serv):0;return {sub,serv,bien:r2(sub-serv)}}
+function fisRead(){
+  const f={mod:cleanNcf($('#f_mod').value)};FTXT.forEach(k=>f[k]=$('#f_'+k).value.trim());FNUM.forEach(k=>f[k]=r2(num($('#f_'+k).value)));f.rnc=digits(f.rnc);
+  if(f.bs!=='m')f.serv=0;
+  return f.rnc||f.tipo||f.mod||f.per||f.pago||f.tisr||FNUM.some(k=>f[k])||cleanNcf($('#g_ncf').value)?f:null;
+}
+function fisOpen(g){
+  const f=g.fis||{};[...FTXT,'mod'].forEach(k=>$('#f_'+k).value=f[k]||(k==='bs'?'b':''));FNUM.forEach(k=>$('#f_'+k).value=f[k]||'');
+  $('#g_fis').open=!!(g.ncf||g.fis);fisSum();
+}
+function fisProv(){ // completa RNC y tipo con la última compra al mismo proveedor
+  const n=$('#g_prov').value.trim().toLowerCase();if(!n||$('#f_rnc').value)return;
+  const p=gastos.filter(g=>(g.prov||'').toLowerCase()===n&&g.fis?.rnc&&!g.ej).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''))[0];if(!p)return;
+  $('#f_rnc').value=p.fis.rnc;if(!$('#f_tipo').value)$('#f_tipo').value=p.fis.tipo||'';$('#f_bs').value=p.fis.bs||'b';
+}
+function fisSum(){
+  $('#f_servL').hidden=$('#f_bs').value!=='m';$('#f_servL').style.display=$('#f_servL').hidden?'none':'';
+  const f=fisRead()||{},b=base606({monto:$('#g_mon').value,fis:f});
+  $('#f_sum').textContent=`Sin impuestos: ${money(b.sub)} (servicios ${money(b.serv)}, bienes ${money(b.bien)}). ITBIS por adelantar: ${money(num(f.itbis)-num(f.costo))}. El total va completo, sin restarle las retenciones.`;
+}
+const per606=g=>g.fis?.per||(g.fecha||'').slice(0,7);
+const ret606=g=>num(g.fis?.ritbis)+num(g.fis?.risr)>0;
+function rev606(g){ // e = impide reportar, w = revisar
+  const e=[],w=[],f=g.fis||{},n=cleanNcf(g.ncf),t=n.slice(0,3),b=base606(g),id=digits(f.rnc);
+  if(g.ej)e.push('Es un dato de ejemplo');
+  if(!/^(B\d{10}|E\d{12})$/.test(n))e.push('NCF mal escrito: B y 10 números, o E y 12 números');
+  else if(t==='B02'||t==='E32')e.push('Factura de consumo: no va en el 606. Pide una con crédito fiscal');
+  else if(!NCF606.includes(t))e.push(`El tipo ${t} no corresponde a una compra`);
+  if(id.length!==9&&id.length!==11)e.push('Falta el RNC (9 números) o la cédula (11) del proveedor');
+  else if(!idOk(id))w.push('El RNC o la cédula no pasa el dígito verificador');
+  if(!f.tipo)e.push('Falta el tipo de gasto');
+  if(['B03','B04','E33','E34'].includes(t)){if(!/^(B\d{10}|E\d{12})$/.test(f.mod||''))e.push('La nota necesita el NCF que modifica')}
+  if(!(b.sub>0)||b.serv<0||b.bien<0)e.push('Los montos no cuadran con el total');
+  if(num(f.costo)>num(f.itbis)||num(f.propor)>num(f.itbis))e.push('El ITBIS al costo o en proporcionalidad supera el facturado');
+  if(num(f.ritbis)>num(f.itbis))e.push('El ITBIS retenido supera el facturado');
+  if(ret606(g)&&!f.pago)e.push('Con retención hace falta la fecha de pago');
+  if((num(f.risr)>0)!==!!f.tisr)e.push('Completa el tipo y el monto de la retención de ISR');
+  if(f.per&&f.per<(g.fecha||'').slice(0,7))e.push('El mes a reportar es anterior a la factura');
+  if(num(f.itbis)>r2(b.sub*0.18)+1)w.push('El ITBIS pasa del 18%');
+  if(!num(f.itbis)&&['B01','E31'].includes(t))w.push('Sin ITBIS: confirma que la factura es exenta');
+  if(gastos.some(x=>x.id!==g.id&&mismoNcf(x,g)))e.push('NCF repetido en otro gasto');
+  return {e,w};
+}
+function rows606(p){
+  const ok=[],mal=[];let sin=0;
+  for(const g of [...gastos].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''))){
+    const f=g.fis||{},own=per606(g)===p,pagoM=(f.pago||'').slice(0,7);
+    // Retención pagada en un mes posterior: la factura se reporta de nuevo en el mes del pago.
+    const re=!own&&per606(g)<p&&pagoM===p&&ret606(g);
+    if(!own&&!re)continue;
+    if(!g.ncf){sin++;continue}
+    const v=rev606(g);if(v.e.length){mal.push({g,e:v.e});continue}
+    const b=base606(g),id=digits(f.rnc),pag=!!f.pago&&pagoM<=p,m=x=>num(x).toFixed(2),d=x=>(x||'').replace(/-/g,'');
+    ok.push({g,re,w:v.w,b,ritbis:pag?num(f.ritbis):0,risr:pag?num(f.risr):0,c:[id,id.length===9?'1':'2',f.tipo,cleanNcf(g.ncf),f.mod||'',d(g.fecha),pag?d(f.pago):'',m(b.serv),m(b.bien),m(b.sub),m(f.itbis),m(pag?f.ritbis:0),m(f.propor),m(f.costo),m(num(f.itbis)-num(f.costo)),'',pag?f.tisr:'',m(pag?f.risr:0),'',m(f.isc),m(f.otros),m(f.prop),f.pago&&!pag?'04':FPAGO[g.metodo]||'01']});
+  }
+  return {ok,mal,sin};
+}
+function rDgii(){
+  $('#d_mes').value=S.dmes;const {ok,mal,sin}=rows606(S.dmes);
+  const sum=k=>ok.reduce((s,r)=>s+k(r)*(esNC(r.g.ncf)?-1:1),0),nue=k=>sum(r=>r.re?0:k(r));
+  $('#d_kpis').innerHTML=[['Facturas listas',ok.length],['Compras sin impuestos',money(nue(r=>r.b.sub))],['ITBIS por adelantar',money(nue(r=>num(r.g.fis.itbis)-num(r.g.fis.costo)))],['ITBIS retenido',money(sum(r=>r.ritbis))],['ISR retenido',money(sum(r=>r.risr))]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  const link=g=>`<button class="x" style="padding:0;color:var(--ink);font-weight:500;text-align:left;min-height:44px" data-act="editGas" data-id="${esc(g.id)}">${esc(g.concepto)}</button>`;
+  $('#d_pend').hidden=!mal.length&&!sin;
+  $('#d_pend').innerHTML=(mal.length?`<h3>Por corregir (${mal.length})</h3><p class="note">Estas facturas no entran al archivo hasta que las completes. Toca una para abrirla.</p><table class="stack"><thead><tr><th>Concepto</th><th>NCF</th><th>Qué falta</th></tr></thead><tbody>${mal.map(({g,e})=>`<tr><td>${link(g)}</td><td>${esc(g.ncf)}</td><td class="prob">${e.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table>`:'')+(sin?`<p class="note">${sin} gasto${sin>1?'s':''} de este mes sin NCF: no se reporta${sin>1?'n':''} en el 606.</p>`:'');
+  $('#d_txt').disabled=$('#d_csv').disabled=!ok.length;
+  $('#d_list').innerHTML=ok.length?`<table class="stack"><thead><tr><th>Fecha</th><th>Concepto</th><th>RNC / NCF</th><th class="n">Sin impuestos</th><th class="n">ITBIS</th><th class="n">Retenido</th></tr></thead><tbody>${ok.map(r=>`<tr><td style="white-space:nowrap">${fDate(r.g.fecha)}</td><td>${link(r.g)}${r.re?'<div class="mut">Reportada antes; vuelve por la retención pagada este mes</div>':''}${r.w.map(x=>`<div class="prob">${esc(x)}</div>`).join('')}</td><td>${esc(r.c[0])}<div class="mut">${esc(r.c[3])}</div></td><td class="n">${money(r.b.sub)}</td><td class="n">${money(r.g.fis.itbis)}</td><td class="n">${money(r.ritbis+r.risr)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty"><h3>No hay facturas listas para ${mLabel(S.dmes)}</h3><p>Registra tus compras en Gastos con su NCF y completa la parte “Datos para la DGII”.</p><button class="p" data-act="newGas">Registrar gasto</button></div>`;
+}
+async function gen606(){
+  const {ok,mal}=rows606(S.dmes),rnc=digits(cfg.rnc);if(!ok.length)return;
+  if(rnc.length!==9&&rnc.length!==11){toast('Escribe el RNC de tu empresa en Ajustes');return}
+  const w=ok.filter(r=>r.w.length).length;
+  if((mal.length||w)&&!await ask('Revisa antes de generar',[mal.length?`${mal.length} factura(s) por corregir quedarán fuera del archivo.`:'',w?`${w} factura(s) tienen avisos por revisar.`:''].join(' ').trim(),'Generar así'))return;
+  const per=S.dmes.replace('-','');
+  const txt=[`606|${rnc}|${per}|${ok.length}`,...ok.map(r=>r.c.join('|'))].join('\r\n')+'\r\n';
+  if(await saveFile(`DGII_F_606_${rnc}_${per}.TXT`,txt,'text/plain'))toast('Archivo 606 generado');
 }
 
 /* ---------- ajustes ---------- */
@@ -559,12 +697,12 @@ function rAjustes(){
 }
 
 /* ---------- navegación ---------- */
-const TABS=['resumen','personal','nomina','gastos','ajustes'];
+const TABS=['resumen','personal','nomina','gastos','dgii','ajustes'];
 function render(){
   fillLists();
   for(const t of TABS){document.getElementById(t).hidden=t!==S.tab}
   document.querySelectorAll('#nav a').forEach(a=>{if(a.getAttribute('href')==='#'+S.tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  ({resumen:rResumen,personal:rPersonal,nomina:rNomina,gastos:rGastos,ajustes:rAjustes})[S.tab]();
+  ({resumen:rResumen,personal:rPersonal,nomina:rNomina,gastos:rGastos,dgii:rDgii,ajustes:rAjustes})[S.tab]();
 }
 function route(){const h=location.hash.slice(1);S.tab=TABS.includes(h)?h:'resumen';if(S.tab!=='nomina')S.nomId=null;render()}
 window.addEventListener('hashchange',route);
@@ -610,14 +748,21 @@ $('#fGas').onsubmit=async e=>{
   e.preventDefault();
   const id=editGas?editGas.id:uid();
   const d={concepto:$('#g_con').value.trim(),fecha:$('#g_fec').value,monto:r2(num($('#g_mon').value)),cat:$('#g_cat2').value.trim(),obra:$('#g_obra').value.trim(),
-    prov:$('#g_prov').value.trim(),ncf:$('#g_ncf').value.trim(),metodo:$('#g_met').value,nota:$('#g_nota').value.trim(),creado:editGas?.creado||new Date().toISOString()};
+    prov:$('#g_prov').value.trim(),ncf:cleanNcf($('#g_ncf').value),metodo:$('#g_met').value,nota:$('#g_nota').value.trim(),creado:editGas?.creado||new Date().toISOString()};
   if(editGas?.ej)d.ej=true;
+  const fis=fisRead();if(fis)d.fis=fis;
+  if(d.ncf&&gastos.some(g=>g.id!==id&&mismoNcf(g,d))&&!await ask('NCF repetido',`Ya hay otro gasto con el comprobante ${d.ncf} de este proveedor.`,'Guardar de todas formas'))return;
   if(await write(()=>db.doc('gastos/'+id).set(d))){$('#dGas').close();toast('Gasto guardado');if(!editGas&&d.fecha.slice(0,7)!==S.gmes){S.gmes=d.fecha.slice(0,7);rGastos()}}
 };
 $('#g_del').onclick=async()=>{if(!editGas)return;$('#dGas').close();
   if(await ask('Eliminar gasto',`Se borrará “${editGas.concepto}” por ${money(editGas.monto)}.`,'Eliminar'))
     if(await write(()=>db.doc('gastos/'+editGas.id).delete()))toast('Gasto eliminado')};
-$('#g_csv').onclick=()=>exportCSV(`gastos-${S.gmes||'todos'}.csv`,[['Fecha','Concepto','Categoría','Obra','Proveedor','NCF','Método','Monto','Nota'],...gFiltered().map(g=>[g.fecha,g.concepto,g.cat,g.obra,g.prov,g.ncf,g.metodo,num(g.monto).toFixed(2),g.nota])]);
+$('#d_mes').onchange=e=>{if(e.target.value){S.dmes=e.target.value;rDgii()}};
+$('#d_txt').onclick=gen606;
+$('#d_csv').onclick=()=>exportCSV(`606-${S.dmes}.csv`,[C606,...rows606(S.dmes).ok.map(r=>r.c)]);
+$('#fGas').addEventListener('input',e=>{if(e.target.id==='g_prov')fisProv();fisSum()});
+$('#f_18').onclick=()=>{const v=id=>num($(id).value);$('#f_itbis').value=r2(Math.max(0,v('#g_mon')-v('#f_prop')-v('#f_isc')-v('#f_otros'))*18/118)||'';fisSum()};
+$('#g_csv').onclick=()=>exportCSV(`gastos-${S.gmes||'todos'}.csv`,[['Fecha','Concepto','Categoría','Obra','Proveedor','NCF','Método','Monto','Nota'],...gFiltered().map(g=>[g.fecha,g.concepto,g.cat,g.obra,g.prov,g.ncf,g.metodo,gMonto(g).toFixed(2),g.nota])]);
 
 function openNom(){
   const d=now.getDate(),y=now.getFullYear(),m=now.getMonth();const last=new Date(y,m+1,0).getDate();

@@ -214,18 +214,53 @@ const Motor = (() => {
   const TIPOS = { warrenm: 'W + montantes', warren: 'Warren', pratt: 'Pratt' };
   const DEF = { largo: 13, ancho: 12, luz: 14, sep: 1.2, tipo: 'warrenm', H: 140, n: 12, viva: 1300, losa: 10, muerta: 100, deck: 10,
     acero: 'A572', gap: .95, arr: 4, defL: 360, defT: 240, fc: 210, Hmax: 150, CS: '', CI: '', DE: '', DI: '', M: '',
-    famC: 'W', famA: 'H', aceroT: 'A500C', corr: 'W', corrSec: '', corrCada: '1', modo: 'uno', claroA: 5.1, claroB: 5.1 };
+    famC: 'W', famA: 'H', aceroT: 'A500C', corr: 'W', corrSec: '', corrCada: '1', modo: 'planta', claroA: 5.1, claroB: 5.1, dir: 'largo', tij: '6', bordes: 'viga' };
+
+  // Planta del paño: líneas de tijerillas (posición desde el borde) y claros de las vigas secundarias a cada lado
+  function planta(d) {
+    const alLargo = d.dir !== 'ancho' || d.modo === 'rep', luz = alLargo ? d.largo : d.ancho, fondo = alLargo ? d.ancho : d.largo, rep = d.modo === 'rep';
+    const k = Math.max(1, Math.ceil(d.ancho / d.sep - 1e-9));
+    const pos = rep ? Array.from({ length: k - 1 }, (_, i) => (i + 1) * fondo / k) : String(d.tij).split(',').filter(x => x.trim() !== '').map(Number).sort((a, b) => a - b);
+    const cortes = [0, ...pos, fondo], vanos = cortes.slice(1).map((v, i) => v - cortes[i]), bordes = rep || d.bordes === 'tij';
+    const lineas = cortes.map((y, i) => ({ pos: y, a: i ? vanos[i - 1] : 0, b: vanos[i] || 0, borde: !i || i === cortes.length - 1 })).filter(l => bordes || !l.borde);
+    lineas.forEach((l, i) => l.nom = `T${i + 1}`);
+    const errores = pos.some(v => !Number.isFinite(v)) ? ['Posición de tijerilla no válida.'] : vanos.some(v => v < .4 - 1e-9) ? ['Las tijerillas deben quedar dentro del paño y separadas al menos 0.40 m entre sí y de los bordes.'] : vanos.some(v => v > 15) ? ['Hay un claro de vigas secundarias mayor de 15 m: agrega otra tijerilla.'] : [];
+    return { luz, fondo, pos, vanos, lineas, errores };
+  }
+  const deLinea = (d, P, l) => ({ ...d, modo: 'uno', luz: P.luz, claroA: l.a, claroB: l.b });
+  // Diseña todas las tijerillas de la planta y la viga secundaria de cada claro
+  function disenarPlanta(d) {
+    const P = planta(d), R = P.lineas.map(l => disenar(deLinea(d, P, l)));
+    const cada = +d.corrCada, tr = P.luz * 100 / d.n * cada, n = d.n / cada + 1;
+    const vigas = d.corr ? P.vanos.map(v => revCorrea(d, v, tr)) : [];
+    const pesoVigas = vigas.reduce((a, v, i) => a + v.sec.peso * P.vanos[i] * n, 0), pesoTij = R.reduce((a, r) => a + r.peso, 0);
+    return { P, R, vigas, nVigas: d.corr ? n : 0, sepVigas: tr / 100, pesoVigas, pesoTij, total: pesoVigas + pesoTij, ok: R.length > 0 && R.every(r => r.ok) && vigas.every(v => v.ok) };
+  }
+  // Respeta las vigas secundarias colocadas: con m espacios, m paneles (si es par) o 2m
+  function optimizarPlanta(d, fijo) {
+    const m = d.n / +d.corrCada, L = planta(d).luz * 100, Hs = new Set([fijo ? d.H : d.Hmax]); let best = null;
+    if (!fijo) for (let H = Math.ceil(Math.max(25, L / 24) / 5) * 5; H <= d.Hmax; H += 5) Hs.add(H);
+    const op = [[2 * m, '2']]; if (m % 2 === 0) op.unshift([m, '1']);
+    for (const H of Hs) for (const [n, corrCada] of op) {
+      if (n < 4 || n > 40) continue;
+      const e = { ...d, H, n, corrCada, CS: '', CI: '', DE: '', DI: '', M: '' }, r = disenarPlanta(e);
+      if (r.ok && (!best || r.total < best.total - .01)) best = { ...r, d: e };
+    }
+    return best;
+  }
 
   function validar(d) {
     const lim = { largo: [2, 60, 'Largo del paño'], ancho: [1, 60, 'Ancho del paño'], claroA: [0, 15, 'Claro de correas a un lado'], claroB: [0, 15, 'Claro de correas al otro lado'], luz: [3, 30, 'Luz de la tijerilla'], sep: [.4, 8, 'Separación'],
       H: [25, 400, 'Peralte'], n: [4, 40, 'Número de paneles'], viva: [0, 5000, 'Carga viva'], losa: [5, 30, 'Espesor de losa'],
       muerta: [0, 2000, 'Carga muerta adicional'], deck: [0, 100, 'Peso de la lámina'], gap: [.6, 2.5, 'Espesor de plancha'], arr: [0, 20, 'Líneas de arriostre'],
       defL: [100, 1000, 'Límite de deflexión viva'], defT: [100, 1000, 'Límite de deflexión total'], fc: [175, 500, "f'c"], Hmax: [30, 400, 'Peralte máximo'] };
-    const e = [];
+    const e = [], pl = d.modo === 'planta';
+    if (pl) d = { ...d, luz: d.dir === 'ancho' ? d.ancho : d.largo };
     for (const k in lim) if (!Number.isFinite(d[k]) || d[k] < lim[k][0] || d[k] > lim[k][1]) e.push(`${lim[k][2]}: debe estar entre ${lim[k][0]} y ${lim[k][1]}.`);
     if (d.n % 2) e.push('Número de paneles: debe ser par.');
     if (!Number.isInteger(d.arr)) e.push('Líneas de arriostre: debe ser un número entero.');
     if (d.famA === 'W' && d.famC !== 'W') e.push('Diagonales y montantes en perfil W: solo con cordones en perfil W.');
+    if (pl && !e.length) e.push(...planta(d).errores);
     if (d.modo === 'uno' && d.claroA + d.claroB < .8) e.push('Claros de correas: escribe al menos uno.');
     return e;
   }
@@ -427,6 +462,6 @@ const Motor = (() => {
     }
     return out;
   }
-  return { DEF, ACEROS, TUBOS, FAM, CORR, perfiles, acero, flexion, nudo, revCorrea, TIPOS, NOM, catalogo, disenar, optimizar, peralteMin, comparar, validar, compresion };
+  return { planta, deLinea, disenarPlanta, optimizarPlanta, DEF, ACEROS, TUBOS, FAM, CORR, perfiles, acero, flexion, nudo, revCorrea, TIPOS, NOM, catalogo, disenar, optimizar, peralteMin, comparar, validar, compresion };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;

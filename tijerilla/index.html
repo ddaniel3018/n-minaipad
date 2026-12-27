@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diseño de tijerillas</title>
-<meta name="claude:search" content="Calculadora para diseñar tijerillas de acero (joists, vigas de celosía) que soportan una losa, con angulares dobles, tubo estructural o perfiles W, y las correas que se apoyan de una a otra. Se escriben claros, cargas y peralte, y la página elige los perfiles, dibuja la tijerilla con sus fuerzas y muestra las verificaciones, soldaduras y materiales. Dibujo técnico sobre gris hormigón, con barras en rojo óxido y azul.">
+<meta name="claude:search" content="Calculadora para diseñar tijerillas de acero (joists, vigas de celosía) que soportan una losa, con angulares dobles, tubo estructural o perfiles W, y las correas que se apoyan de una a otra. Se dibuja la planta del paño, se agregan y mueven tijerillas, se escriben cargas y peralte, y la página elige los perfiles, dibuja la tijerilla con sus fuerzas y muestra las verificaciones, soldaduras y materiales. Dibujo técnico sobre gris hormigón, con barras en rojo óxido y azul.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -38,6 +38,8 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border:1px 
 button.p{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--t);outline-offset:2px}
 .acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}
+.pl{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px 36px;margin-top:18px;align-items:start}#plano{display:block;width:100%}#plano text{font:500 13px "Hanken Grotesk",system-ui,sans-serif;fill:var(--ink)}#plano .t{cursor:ns-resize;touch-action:none}#plano .v .t{cursor:ew-resize}#tabP{margin-top:14px}#tabP tbody tr{cursor:pointer}#tabP tr[aria-selected=true]{background:var(--bg)}@media(min-width:601px){#tabP td:first-child,#tabP th:first-child{padding-left:8px}}[hidden]{display:none!important}
+@media(max-width:700px){.pl{grid-template-columns:minmax(0,1fr)}}
 #hmin{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:4px 0 10px;font-size:15px;font-weight:600}#hmin button{padding:6px 14px}
 #err{color:var(--c);font-weight:500;margin-top:14px}#err:empty{display:none}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 12px 10px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
@@ -55,20 +57,41 @@ ul{margin:0;padding-left:20px;max-width:75ch}li{margin-bottom:8px}
 <body>
 <section class="band top">
   <div class="head"><h1>Diseño de tijerillas</h1><p id="ver" role="status"></p></div>
+  <div id="planta">
+    <div class="pl">
+      <svg id="plano" role="group" aria-label="Planta del paño con tijerillas y vigas secundarias"></svg>
+      <div>
+        <label for="largo"><span>Largo del paño <small>m</small></span><input id="largo" type="number" inputmode="decimal" step="any" min="0"></label>
+        <label for="ancho"><span>Ancho del paño <small>m</small></span><input id="ancho" type="number" inputmode="decimal" step="any" min="0"></label>
+        <div id="edit">
+          <label for="dir"><span>Las tijerillas van</span><select id="dir"><option value="largo">A lo largo</option><option value="ancho">A lo ancho</option></select></label>
+          <label for="bordes"><span>En los bordes hay</span><select id="bordes"><option value="viga">Vigas existentes</option><option value="tij">Tijerillas</option></select></label>
+          <input id="tij" type="hidden">
+          <div class="acc" style="margin-top:12px"><button class="p" id="mas">Agregar tijerilla</button><button id="menos">Quitar la elegida</button><button id="igual">Repartir iguales</button></div>
+          <label for="posT" style="margin-top:12px"><span id="posL">Posición de la elegida <small>m desde arriba</small></span><input id="posT" type="number" inputmode="decimal" step="any"></label>
+          <label id="secL"><span id="secT"></span><span style="display:flex;gap:8px"><button id="secM" aria-label="Quitar una viga secundaria">−</button><button id="secP" aria-label="Agregar una viga secundaria">+</button></span></label>
+        </div>
+      </div>
+    </div>
+    <p class="mut np" id="ayP" style="margin-top:10px">Arrastra una tijerilla para moverla. Tócala para ver su diseño abajo.</p>
+    <div class="scroll"><table class="stack" id="tabP"><thead><tr><th>Tijerilla</th><th>Posición</th><th>Claros que recibe</th><th>Cordones</th><th>Diagonales</th><th>Peso</th><th>Reacción mayorada</th><th>Estado</th></tr></thead><tbody id="filP"></tbody></table></div>
+    <p id="totP" style="font-weight:600;margin-top:12px"></p>
+    <h2 id="titT" style="margin:32px 0 0"></h2>
+  </div>
   <svg id="dib" role="group" aria-label="Elevación de la tijerilla"></svg>
   <p id="barra" class="mut"></p>
   <div class="kpi" id="kpi"></div>
 </section>
 
 <section class="band">
-  <h2>Tramos del plano</h2>
+  <div id="tramosB"><h2>Tramos del plano</h2>
   <p class="mut">Claros de las correas medidos a escala sobre la foto del plano (círculos D = 1.00 m), así que son aproximados. En los bordes inclinados se toma el claro mayor.</p>
-  <div class="acc np" id="tramos" style="margin:14px auto 32px"></div>
+  <div class="acc np" id="tramos" style="margin:14px auto 32px"></div></div>
   <h2>Datos</h2>
   <div class="cols" id="datos"></div>
   <p id="err" role="alert"></p>
   <div class="acc"><button class="p" id="optH">Optimizar con mi peralte</button><button id="opt">Buscar también el peralte</button><button id="copiar">Copiar resumen</button><button id="imprimir" hidden>Imprimir o guardar PDF</button><button id="reset">Volver a los datos iniciales</button><span id="msg" class="mut" role="status"></span></div>
-  <p class="mut np" style="margin-top:12px">«Optimizar con mi peralte» respeta tu peralte y busca el número de paneles más liviano. «Buscar también el peralte» prueba hasta el máximo indicado. Los dos dejan los perfiles en automático.</p>
+  <p class="mut np" style="margin-top:12px">En planta, las dos búsquedas respetan las vigas secundarias que colocaste. «Optimizar con mi peralte» respeta tu peralte y busca los paneles más livianos. «Buscar también el peralte» prueba hasta el máximo indicado. Los dos dejan los perfiles en automático.</p>
 </section>
 
 <section class="band" style="padding-top:0">
@@ -116,9 +139,9 @@ ul{margin:0;padding-left:20px;max-width:75ch}li{margin-bottom:8px}
 const $=i=>document.getElementById(i),f=(v,k=0)=>v.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k}),KEY='tijerilla-v1';
 const opc=(f,u)=>[['','Automático'],...(f?Motor.perfiles(f,u).map(s=>[s.id,s.nom]):[])],ent=o=>Object.entries(o);
 const CAMPOS=[
- ['Paño y tijerilla',[['largo','Largo del paño','m',.1],['modo','Distribución',[['uno','Una, claros distintos'],['rep','Repartidas iguales']]],['claroA','Claro hasta la viga o tijerilla de un lado','m',.1],['claroB','Claro hasta la del otro lado','m',.1],['ancho','Ancho del paño, donde se reparten','m',.1],['luz','Luz de la tijerilla, entre apoyos','m',.1],['sep','Separación máxima','m',.05],['tipo','Tipo de celosía',Object.entries(Motor.TIPOS)],['H','Peralte total, el que quieras desde el mínimo','cm',5],['n','Número de paneles','par',2],['Hmax','Peralte máximo al buscar','cm',5]]],
+ ['Tijerilla',[['modo','Forma de trabajo',[['planta','En planta'],['uno','Una sola, por claros'],['rep','Comparar separaciones']]],['claroA','Claro hasta la viga o tijerilla de un lado','m',.1],['claroB','Claro hasta la del otro lado','m',.1],['luz','Luz de la tijerilla, entre apoyos','m',.1],['sep','Separación máxima','m',.05],['tipo','Tipo de celosía',Object.entries(Motor.TIPOS)],['H','Peralte total, el que quieras desde el mínimo','cm',5],['n','Número de paneles','par',2],['Hmax','Peralte máximo al buscar','cm',5]]],
  ['Cargas y losa',[['viva','Carga viva','kg/m²',50],['muerta','Muerta adicional: piso, techo, ductos','kg/m²',10],['losa','Espesor de la losa','cm',1],['deck','Lámina metálica','kg/m²',1],['fc',"Hormigón f'c",'kg/cm²',10],['defL','Deflexión viva: luz entre','',20],['defT','Deflexión total: luz entre','',20]]],
- ['Correas',[['corr','Tipo de correa',ent(Motor.CORR)],['corrSec','Sección de la correa',opc('W','P')],['corrCada','Colocación',[['1','En cada nudo'],['2','Cada 2 nudos']]]]],
+ ['Vigas secundarias (correas)',[['corr','Tipo',ent(Motor.CORR)],['corrSec','Sección',opc('W','P')],['corrCada','Colocación',[['1','En cada nudo'],['2','Cada 2 nudos']]]]],
  ['Perfiles de la tijerilla',[['famC','Cordones',ent(Motor.FAM)],['famA','Diagonales y montantes',ent(Motor.FAM)],['aceroT','Acero de los tubos',ent(Motor.TUBOS).map(([k,v])=>[k,v.nom])],['acero','Acero de los angulares',Object.entries(Motor.ACEROS).map(([k,v])=>[k,v.nom])],['gap','Plancha entre angulares','cm',.05],['arr','Líneas de arriostre lateral','',1],...ent(Motor.NOM).map(([k,v])=>[k,v,opc('L')])]]];
 $('datos').innerHTML=CAMPOS.map(([t,c])=>`<div><h3>${t}</h3>${c.map(([k,l,u,st])=>`<label for="${k}"><span>${l}${typeof u=='string'&&u?` <small>${u}</small>`:''}</span>${Array.isArray(u)?`<select id="${k}">${u.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`:`<input id="${k}" type="number" inputmode="decimal" step="any" min="0" data-st="${st}">`}</label>`).join('')}</div>`).join('');
 $('H').closest('label').insertAdjacentHTML('afterend','<div id="hmin" role="status"></div>');
@@ -127,13 +150,45 @@ const llenar=(id,o)=>{const e=$(id),v=e.value;e.innerHTML=o.map(([a,b])=>`<optio
 const ajustar=()=>{ // listas según la familia y campos que aplican
   for(const k of['CS','CI','DE','DI','M'])llenar(k,opc($(k[0]==='C'?'famC':'famA').value,k[0]==='C'?'C':'A'));
   llenar('corrSec',opc($('corr').value,'P'));
-  const u=$('modo').value==='uno',L=$('famC').value==='L'||$('famA').value==='L',H=$('famC').value==='H'||$('famA').value==='H'||$('corr').value==='H';
-  const ver={claroA:u,claroB:u,ancho:!u,largo:!u,sep:!u,corrSec:$('corr').value,corrCada:$('corr').value,acero:L,gap:L,aceroT:H,M:$('tipo').value!=='warren'};
-  for(const k in ver)$(k).closest('label').hidden=!ver[k];$('comparar').hidden=u};
+  const mo=$('modo').value,pl=mo==='planta',u=mo==='uno',re=mo==='rep',L=$('famC').value==='L'||$('famA').value==='L',H=$('famC').value==='H'||$('famA').value==='H'||$('corr').value==='H';
+  const ver={claroA:u,claroB:u,luz:!pl,sep:re,corrSec:$('corr').value,corrCada:$('corr').value,acero:L,gap:L,aceroT:H,M:$('tipo').value!=='warren'};
+  for(const k in ver)$(k).closest('label').hidden=!ver[k];$('comparar').hidden=!re;$('planta').hidden=u;$('edit').hidden=$('ayP').hidden=$('tabP').hidden=$('totP').hidden=$('titT').hidden=!pl;$('tramosB').hidden=!u;$('secL').hidden=!$('corr').value};
 const FAMS=['famC','famA','corr','modo','tipo'];
 const poner=d=>{const p=k=>{const e=$(k),v=d?.[k]??Motor.DEF[k];e.value=v;if(esTxt(k)&&e.selectedIndex<0)e.value=Motor.DEF[k]};FAMS.forEach(p);ajustar();claves.forEach(p)};
 const leer=()=>Object.fromEntries(claves.map(k=>[k,esTxt(k)?$(k).value:$(k).value===''?NaN:+$(k).value]));
-let R=null,sel=null;
+let R=null,sel=null,TP=null,it=0; // TP: diseño de toda la planta; it: tijerilla elegida
+const lista=()=>$('tij').value.split(',').filter(x=>x!=='').map(Number),poli=a=>{$('tij').value=a.map(v=>+v.toFixed(2)).sort((x,y)=>x-y).join(',')};
+let vivo=null; // tijerilla que se está arrastrando
+function plano(){
+  const d=leer();if(d.modo==='uno'||!(d.largo>0&&d.ancho>0))return;
+  const P=Motor.planta(d),sv=$('plano'),W=sv.clientWidth||600,ml=54,mr=W<500?64:120,mt=46,mb=20,an=d.dir==='ancho'&&d.modo==='planta',k=Math.min((W-ml-mr)/d.largo,620/d.ancho),A=d.largo*k,B=d.ancho*k,H=B+mt+mb,x0=ml,y0=mt;
+  sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.setAttribute('height',H);sv.dataset.k=k;
+  const l=(a,b,c,e,q='var(--ink)',w=1,z='')=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${e}" stroke="${q}" stroke-width="${w}" ${z}/>`,t=(x,y,s,z='')=>`<text x="${x}" y="${y}" ${z}>${s}</text>`;
+  // u: a lo largo de la tijerilla; v: a través
+  const Q=(u,v)=>an?[x0+v*k,y0+u*k]:[x0+u*k,y0+v*k],seg=(u1,v1,u2,v2,...z)=>l(...Q(u1,v1),...Q(u2,v2),...z);
+  let s=`<rect x="${x0}" y="${y0}" width="${A}" height="${B}" fill="var(--bg)"/>`;
+  if(d.corr&&d.n>0){const m=d.n/+d.corrCada;for(let i=0;i<=m;i++)s+=seg(P.luz*i/m,0,P.luz*i/m,P.fondo,'var(--t)',i%m?2:1.5,'stroke-opacity=".75"')}
+  s+=`<rect x="${x0}" y="${y0}" width="${A}" height="${B}" fill="none" stroke="var(--ink)" stroke-width="5"/>`;
+  P.lineas.forEach((g,i)=>{const e=i===it&&d.modo==='planta',mal=TP&&TP.R[i]&&!TP.R[i].ok,[tx,ty]=Q(P.luz,g.pos);
+    s+=`<g class="t" data-t="${i}" ${g.borde?'data-b="1"':''} role="button" tabindex="0" aria-label="Tijerilla ${g.nom} a ${f(g.pos,2)} metros">${e?seg(0,g.pos,P.luz,g.pos,'var(--ink)',15,'stroke-opacity=".28"'):''}${seg(0,g.pos,P.luz,g.pos,'var(--c)',mal?6:6,mal?'stroke-dasharray="10 5"':'')}${seg(0,g.pos,P.luz,g.pos,'transparent',34)}</g>`;
+    if(d.modo==='planta')s+=an?t(tx,y0+B+16,g.nom,'text-anchor="middle" style="font-weight:700"'):t(tx+8,ty+5,g.nom,'style="font-weight:700"')});
+  // cotas
+  const cot=(h,a,b,c,txt)=>h?l(a,c,b,c)+l(a,c-5,a,c+5)+l(b,c-5,b,c+5)+t((a+b)/2,c-6,txt,'text-anchor="middle"'):l(c,a,c,b)+l(c-5,a,c+5,a)+l(c-5,b,c+5,b)+t(c-6,(a+b)/2,txt,`text-anchor="middle" transform="rotate(-90 ${c-6} ${(a+b)/2})"`);
+  s+=cot(1,x0,x0+A,y0-18,`${f(d.largo,2)} m`)+cot(0,y0,y0+B,x0-18,`${f(d.ancho,2)} m`);
+  if(d.modo==='planta'){let v=0;P.vanos.forEach((w,i)=>{const c=TP?.vigas[i],n=c?(W<500?'':c.sec.nom):'',[mx,my]=Q(P.luz,v+w/2);
+    s+=an?`<g>${t(mx,y0+B/2,f(w,2)+' m','text-anchor="middle" style="font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px"')}${n?t(mx,y0+B/2+18,n,'text-anchor="middle" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px"'):''}</g>`:t(mx+8,my,f(w,2)+' m')+(n?t(mx+8,my+17,n):'');v+=w})}
+  sv.innerHTML=`<g class="${an?'v':''}">${s}</g>`;
+}
+function resumen(d){
+  const P=Motor.planta(d),lim=lista(),g=P.lineas[it],mov=g&&!g.borde;
+  $('menos').disabled=!mov;$('posT').disabled=!mov;if(document.activeElement!==$('posT'))$('posT').value=mov?+g.pos.toFixed(2):'';
+  $('posL').innerHTML=`Posición de ${g?g.nom:'la elegida'} <small>m desde ${d.dir==='ancho'?'la izquierda':'arriba'}</small>`;
+  const m=d.n/+d.corrCada;$('secT').innerHTML=`${m+1} vigas secundarias <small>cada ${f(P.luz/m,2)} m</small>`;
+  $('secM').disabled=m<=2;$('secP').disabled=m>=30;
+  if(!TP){$('filP').innerHTML='';$('totP').textContent='';return}
+  $('filP').innerHTML=TP.R.map((r,i)=>{const l=P.lineas[i],s=r.sec;return`<tr data-t="${i}" aria-selected="${i===it}">`+[['Tijerilla',`<b>${l.nom}</b>`],['Posición',f(l.pos,2)+' m'],['Claros',[l.a,l.b].filter(x=>x).map(x=>f(x,2)).join(' y ')+' m'],['Cordones',s.CS.nom+(s.CI.id!==s.CS.id?' / '+s.CI.nom:'')],['Diagonales',s.DE.nom+(s.DI.id!==s.DE.id?' / '+s.DI.nom:'')],['Peso',f(r.peso)+' kg'],['Reacción',f(r.Ru/1e3,1)+' t'],['Estado',`<b class="${r.ok?'si':'no'}">${r.ok?'Cumple':'No cumple'}</b>`]].map(([a,b])=>`<td data-l="${a}">${b}</td>`).join('')+'</tr>'}).join('');
+  $('totP').textContent=TP.R.length?`Acero del paño: ${f(TP.total/1e3,2)} t (${f(TP.pesoTij)} kg de tijerillas${d.corr?` + ${f(TP.pesoVigas)} kg de vigas secundarias`:''}), ${f(TP.total/d.largo/d.ancho,1)} kg/m².`:'';
+}
 const COL=m=>m.T>m.C?'var(--t)':'var(--c)';
 
 function dibujar(){
@@ -158,24 +213,30 @@ const filas=a=>a.map(([x,y])=>`<tr><td>${x}</td><td class="r"><b>${y}</b></td></
 let tMin;
 function minimo(d){ // se calcula aparte para no frenar la escritura
   clearTimeout(tMin);$('hmin').textContent='Calculando el peralte mínimo…';$('hmin').className='';
-  tMin=setTimeout(()=>{const m=Motor.peralteMin(d),e=$('hmin');
+  tMin=setTimeout(()=>{const e=$('hmin');let m;
+    if(d.modo==='planta'){const P=Motor.planta(d),v=P.lineas.map(l=>Motor.peralteMin(Motor.deLinea(d,P,l)));m=v.find(x=>x.H==null)||{H:Math.max(...v.map(x=>x.H))}}else m=Motor.peralteMin(d);
     if(m.H==null){e.className='no';e.textContent=m.ajenos.length?`Ningún peralte lo resuelve: falla ${m.ajenos.map(x=>x.replace(': demanda/capacidad','').toLowerCase()).join('; ')}.`:'Ningún peralte hasta 400 cm cumple con estos paneles y perfiles.';return}
-    const bajo=d.H<m.H;e.className=bajo||!R.ok?'no':'si';
-    e.innerHTML=`<span>Mínimo exigido: ${f(m.H)} cm. ${bajo?'Tu peralte está por debajo.':R.ok?'Tu peralte cumple.':'Tu peralte lo supera, pero las barras quedan muy largas: ajusta los paneles.'}</span>${bajo?'<button id="usarMin">Usar el mínimo</button>':''}`;
+    const bajo=d.H<m.H;e.className=bajo||!(TP?TP.ok:R.ok)?'no':'si';
+    e.innerHTML=`<span>Mínimo exigido: ${f(m.H)} cm. ${bajo?'Tu peralte está por debajo.':(TP?TP.ok:R.ok)?'Tu peralte cumple.':'Tu peralte lo supera, pero las barras quedan muy largas: ajusta los paneles.'}</span>${bajo?'<button id="usarMin">Usar el mínimo</button>':''}`;
     if(bajo)$('usarMin').onclick=()=>{$('H').value=m.H;cambio()}},250)}
 function calcular(){
   const d=leer();try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}
-  const e=Motor.validar(d);$('err').textContent=e.join(' ');
+  const e=Motor.validar(d);if(!e.length&&d.modo==='planta'&&!Motor.planta(d).lineas.length)e.push('Agrega al menos una tijerilla en la planta.');
+  if(e.length){TP=null;if(d.modo==='planta')resumen(d);plano()}
+  $('err').textContent=e.join(' ');
   $('ver').className='';
   if(e.length){clearTimeout(tMin);$('hmin').textContent='';R=null;sel=null;$('ver').textContent='Corrige los datos para calcular';$('ver').className='no';for(const i of['dib','barra','kpi','grupos','checks','cargas','reac','fab'])$(i).innerHTML='';$('copiar').disabled=true;return}
   $('copiar').disabled=false;
-  try{R=Motor.disenar(d)}catch(x){R=null;$('ver').textContent='No se pudo calcular: '+x.message;$('ver').className='no';return}
+  try{if(d.modo==='planta'){TP=Motor.disenarPlanta(d);it=Math.min(Math.max(it,0),TP.R.length-1);R=TP.R[it]}else{TP=null;R=Motor.disenar(d)}}catch(x){R=null;$('ver').textContent='No se pudo calcular: '+x.message;$('ver').className='no';return}
   if(sel>=R.barras.length)sel=null;
+  if(TP){resumen(d);$('titT').textContent=`Tijerilla ${TP.P.lineas[it].nom}`}
+  plano();
   const mal=R.checks.filter(c=>!c.ok);
   $('ver').textContent=mal.length?`No cumple: ${mal.map(c=>c.nom.replace(': demanda/capacidad','').toLowerCase()).join('; ')}`:'Cumple todas las verificaciones incluidas';$('ver').className=mal.length?'no':'si';
   minimo(d);
+  if(TP){const no=TP.R.map((r,i)=>r.ok?'':TP.P.lineas[i].nom).filter(Boolean);if(!TP.ok&&(no.length>1||!mal.length))$('ver').textContent=no.length?`No cumplen: ${no.join(', ')}`:'No cumple una viga secundaria';if(TP.ok)$('ver').textContent='Todo el paño cumple las verificaciones incluidas';$('ver').className=TP.ok?'si':'no'}
   dibujar();detalle();
-  $('kpi').innerHTML=[R.uno?[f(R.s,2)+' m','ancho de losa que carga la tijerilla']:[R.cant,`tijerillas a ${f(R.s,2)} m`],[f(R.peso)+' kg','cada tijerilla'],...(R.correa?[[R.correa.sec.nom,`${R.lineas} correas cada ${f(R.luzLosa,2)} m, ${f(R.pesoCorr)} kg`]]:[]),[f(R.total/1e3,2)+' t',`de acero${R.correa?' con correas':''}, ${f(R.kgm2,1)} kg/m²`],[f(R.fL,2)+' cm',`flecha viva, límite ${f(R.limL,2)} cm`],[f(R.Ru/1e3,1)+' t','reacción mayorada']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('kpi').innerHTML=[R.uno?[f(R.s,2)+' m','ancho de losa que carga la tijerilla']:[R.cant,`tijerillas a ${f(R.s,2)} m`],[f(R.peso)+' kg',TP?'peso de la tijerilla':'cada tijerilla'],...(R.correa&&!TP?[[R.correa.sec.nom,`${R.lineas} correas cada ${f(R.luzLosa,2)} m, ${f(R.pesoCorr)} kg`]]:[]),...(TP?[]:[[f(R.total/1e3,2)+' t',`de acero${R.correa?' con correas':''}, ${f(R.kgm2,1)} kg/m²`]]),[f(R.fL,2)+' cm',`flecha viva, límite ${f(R.limL,2)} cm`],[f(R.Ru/1e3,1)+' t','reacción mayorada']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
   $('grupos').innerHTML=R.grupos.map(g=>[g.nom,`<b>${g.sec.nom}</b>`,g.T?f(g.T/1e3,1):'0',g.C?f(g.C/1e3,1):'0',`<b class="${g.r>1.0001?'no':''}">${f(g.r,2)}</b>`,g.modo,g.sec.fam==='L'?g.nf:'No lleva',g.sold||'Continuo']).map(c=>'<tr>'+c.map((x,i)=>`<td data-l="${['Elemento','Sección','Tracción (t)','Compresión (t)','Dem./cap.','Controla','Separadores','Soldadura'][i]}">${x}</td>`).join('')+'</tr>').join('');
   $('checks').innerHTML=R.checks.map(c=>`<div class="bar ${c.ok?'':'mal'}"><div>${c.nom.replace(': demanda/capacidad','')}<small>${c.ref}</small></div><i><b style="width:${Math.min(100,c.val/c.lim*100)}%"></b></i><div><b>${f(c.val,2)}</b> de ${f(c.lim,2)} ${c.uni}<small class="${c.ok?'si':'no'}">${c.ok?'Cumple':'No cumple'}</small></div></div>`).join('');
   $('cargas').innerHTML=filas([['Losa',f(24*d.losa)+' kg/m²'],['Lámina + muerta adicional',f(d.deck+d.muerta)+' kg/m²'],['Peso propio de la tijerilla',f(R.propio,1)+' kg/m'],['Muerta por tijerilla',f(R.wD*100)+' kg/m'],['Viva por tijerilla',f(R.wL*100)+' kg/m'],['Mayorada por tijerilla',f(R.wu*100)+' kg/m'],['Momento mayorado al centro',f(R.Mu/1e5,1)+' t·m'],...(R.correa?[['Correas sobre la tijerilla',f(R.correa.sec.peso*R.s/R.luzLosa)+' kg/m'],['Correa: claro',f(R.luzC,2)+' m'],['Correa: carga mayorada',f(R.correa.wu*100)+' kg/m'],['Correa: momento mayorado',f(R.correa.Mu/1e5,2)+' t·m'],['Correa: reacción mayorada',f(R.correa.Vu/1e3,2)+' t']]:[]),['Viva total sobre '+(R.uno?'la tijerilla':'el paño'),f(d.viva*R.area/1e3,1)+' t']]);
@@ -190,21 +251,37 @@ const TR=[['C83 a C81',5.1,5.1],['C81 al eje de C13',5.1,8.9],['C40 a C53',3.7,5
 $('tramos').innerHTML=TR.map(([n,a,b],i)=>`<button data-t="${i}">${n}: ${a?a+' m y ':''}${b} m</button>`).join('');
 $('tramos').onclick=e=>{const t=TR[e.target.dataset.t];if(!t)return;$('modo').value='uno';$('claroA').value=t[1];$('claroB').value=t[2];if(!$('corr').value)$('corr').value='W';ajustar();cambio()};
 $('datos').addEventListener('input',cambio);
-for(const[id,fijo]of[['optH',true],['opt',false]])$(id).onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($(id),()=>{const r=Motor.optimizar(d,d.sep,fijo);if(!r){$('msg').textContent=fijo?'Con ese peralte ningún número de paneles cumple. Usa el mínimo exigido o cambia la correa, la losa o los perfiles.':'Ninguna combinación cumple con esos límites. Prueba menos separación, más peralte máximo o revisa la losa.';return}
+for(const[id,fijo]of[['optH',true],['opt',false]])$(id).onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($(id),()=>{const pl=d.modo==='planta',r=pl?Motor.optimizarPlanta(d,fijo):Motor.optimizar(d,d.sep,fijo);if(!r){$('msg').textContent=fijo?'Con ese peralte ningún número de paneles cumple. Usa el mínimo exigido o cambia la correa, la losa o los perfiles.':'Ninguna combinación cumple con esos límites. Prueba menos separación, más peralte máximo o revisa la losa.';return}
+  if(pl){for(const k of['CS','CI','DE','DI','M'])$(k).value='';$('H').value=r.d.H;$('n').value=r.d.n;$('corrCada').value=r.d.corrCada;sel=null;calcular();$('msg').textContent=`Peralte ${f(r.d.H)} cm con ${r.d.n} paneles: ${f(r.total)} kg de acero en el paño.`;return}
   usar(r,`Peralte ${f(r.d.H)} cm con ${r.d.n} paneles: ${f(r.peso)} kg por tijerilla${r.correa?` y ${f(r.pesoCorr)} kg de correas`:''}.`)})};
 $('comp').onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($('comp'),()=>{const c=Motor.comparar(d),mx=Math.max(...c.map(x=>x.r?.total||0));$('msg').textContent='';
   $('comps').innerHTML=c.map((x,i)=>x.r?`<button class="fila bar" data-c="${i}"><span>${x.r.cant} a ${f(x.sep,2)} m<small>Peralte ${f(x.r.d.H)} cm, ${x.r.d.n} paneles</small></span><i><b style="width:${x.r.total/mx*100}%"></b></i><span><b>${f(x.r.total/1e3,2)} t</b><small>${f(x.r.peso)} kg cada una</small></span></button>`:`<div class="bar"><div>A ${f(x.sep,2)} m</div><i></i><div class="no">No cumple con esta losa y peralte</div></div>`).join('');
   $('comps').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const r=c[b.dataset.c].r;usar(r,`Separación de ${f(r.s,2)} m aplicada.`);scrollTo({top:0})})})};
-$('reset').onclick=()=>{poner(Motor.DEF);cambio()};
-$('copiar').onclick=async()=>{const d=R.d,t=[`TIJERILLA, luz ${d.luz} m, ${R.uno?`claros de correas ${d.claroA} y ${d.claroB} m`:`paño ${d.largo} × ${d.ancho} m`}`,`${Motor.TIPOS[d.tipo]}, peralte ${d.H} cm, ${d.n} paneles de ${f(R.p,1)} cm`,...(R.correa?[`Correas: ${R.correa.sec.nom} cada ${f(R.luzLosa,2)} m, claro ${f(R.luzC,2)} m, D/C ${f(R.correa.r,2)}, ${f(R.pesoCorr)} kg`]:[]),`${R.uno?'1 unidad':R.cant+' unidades'}, ancho tributario ${f(R.s,2)} m, ${f(R.peso)} kg c/u, ${f(R.total)} kg en total`,`Cargas: viva ${f(d.viva)} kg/m², losa ${d.losa} cm, muerta adicional ${d.muerta} + lámina ${d.deck} kg/m²`,...R.grupos.map(g=>`${g.nom}: ${g.sec.nom} (${Motor.acero(d,g.sec).nom}), T ${f(g.T/1e3,1)} t, C ${f(g.C/1e3,1)} t, D/C ${f(g.r,2)}`),`Reacción: D ${f(R.RD/1e3,2)} t, L ${f(R.RL/1e3,2)} t, mayorada ${f(R.Ru/1e3,2)} t`,`Flecha viva ${f(R.fL,2)} cm (límite ${f(R.limL,2)}), total ${f(R.fL+R.fD,2)} cm (límite ${f(R.limT,2)})`,R.ok?'Cumple las verificaciones incluidas.':'NO CUMPLE: '+R.checks.filter(c=>!c.ok).map(c=>c.nom).join('; '),'Pendiente de revisión y firma del ingeniero responsable.'].join('\n');
+$('reset').onclick=()=>{it=0;poner(Motor.DEF);cambio()};
+$('copiar').onclick=async()=>{const d=R.d,t=[...(TP?[`PLANTA ${leer().largo} × ${leer().ancho} m, tijerillas ${TP.R.map((r,i)=>`${TP.P.lineas[i].nom} a ${f(TP.P.lineas[i].pos,2)} m: cordones ${r.sec.CS.nom} / ${r.sec.CI.nom}, ${f(r.peso)} kg, ${r.ok?'cumple':'NO CUMPLE'}`).join('; ')}. ${TP.nVigas} vigas secundarias cada ${f(TP.sepVigas,2)} m: ${TP.vigas.map((v,i)=>`${v.sec.nom} en ${f(TP.P.vanos[i],2)} m`).join(', ')}. Total ${f(TP.total)} kg`,'']:[]),`TIJERILLA${TP?' '+TP.P.lineas[it].nom:''}, luz ${d.luz} m, ${R.uno?`claros de correas ${d.claroA} y ${d.claroB} m`:`paño ${d.largo} × ${d.ancho} m`}`,`${Motor.TIPOS[d.tipo]}, peralte ${d.H} cm, ${d.n} paneles de ${f(R.p,1)} cm`,...(R.correa?[`Correas: ${R.correa.sec.nom} cada ${f(R.luzLosa,2)} m, claro ${f(R.luzC,2)} m, D/C ${f(R.correa.r,2)}, ${f(R.pesoCorr)} kg`]:[]),`${R.uno?'1 unidad':R.cant+' unidades'}, ancho tributario ${f(R.s,2)} m, ${f(R.peso)} kg c/u, ${f(R.total)} kg en total`,`Cargas: viva ${f(d.viva)} kg/m², losa ${d.losa} cm, muerta adicional ${d.muerta} + lámina ${d.deck} kg/m²`,...R.grupos.map(g=>`${g.nom}: ${g.sec.nom} (${Motor.acero(d,g.sec).nom}), T ${f(g.T/1e3,1)} t, C ${f(g.C/1e3,1)} t, D/C ${f(g.r,2)}`),`Reacción: D ${f(R.RD/1e3,2)} t, L ${f(R.RL/1e3,2)} t, mayorada ${f(R.Ru/1e3,2)} t`,`Flecha viva ${f(R.fL,2)} cm (límite ${f(R.limL,2)}), total ${f(R.fL+R.fD,2)} cm (límite ${f(R.limT,2)})`,R.ok?'Cumple las verificaciones incluidas.':'NO CUMPLE: '+R.checks.filter(c=>!c.ok).map(c=>c.nom).join('; '),'Pendiente de revisión y firma del ingeniero responsable.'].join('\n');
   try{await navigator.clipboard.writeText(t);$('msg').textContent='Resumen copiado.'}catch{$('msg').textContent='El navegador no permitió copiar.'}};
 if(self===top){$('imprimir').hidden=false;$('imprimir').onclick=()=>print()}
+// planta: agregar, quitar, mover
+const rehacer=()=>{sel=null;$('msg').textContent='';calcular()},ir=v=>{it=Motor.planta(leer()).lineas.findIndex(l=>!l.borde&&Math.abs(l.pos-v)<.006)};
+$('planta').addEventListener('input',e=>{if(e.target.id==='posT'){const g=Motor.planta(leer()).lineas[it],v=+e.target.value;if(!g||g.borde||e.target.value==='')return;const a=lista();a[a.findIndex(x=>Math.abs(x-g.pos)<.006)]=v;const P=Motor.planta({...leer(),tij:a.join(',')});if(P.errores.length){$('err').textContent=P.errores[0];$('posT').setAttribute('aria-invalid',true);return}$('posT').removeAttribute('aria-invalid');poli(a);ir(+v.toFixed(2));rehacer();return}
+  if(e.target.id==='dir'){const n=lista().length,F=Motor.planta(leer()).fondo;poli(lista().map((_,i)=>F*(i+1)/(n+1)))}rehacer()});
+$('mas').onclick=()=>{const P=Motor.planta(leer());let i=P.vanos.indexOf(Math.max(...P.vanos));const v=+([0,...P.pos][i]+P.vanos[i]/2).toFixed(2);if(P.vanos[i]<.8)return;poli([...P.pos,v]);ir(v);rehacer()};
+$('menos').onclick=()=>{const g=Motor.planta(leer()).lineas[it];if(!g||g.borde)return;poli(lista().filter(x=>Math.abs(x-g.pos)>.006));it=Math.max(0,it-1);rehacer()};
+$('igual').onclick=()=>{const P=Motor.planta(leer()),n=P.pos.length;poli(P.pos.map((_,i)=>P.fondo*(i+1)/(n+1)));rehacer()};
+const sec=k=>{const d=leer(),L=Motor.planta(d).luz,m=Math.max(2,Math.min(30,d.n/+d.corrCada+k)),uno=m>=4&&m%2===0&&(L/m<=1.8||2*m>40);$('n').value=uno?m:2*m;$('corrCada').value=uno?'1':'2';rehacer()};
+$('secM').onclick=()=>sec(-1);$('secP').onclick=()=>sec(1);
+$('filP').onclick=e=>{const t=e.target.closest('tr');if(t){it=+t.dataset.t;rehacer()}};
+$('plano').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-t]');if(!g||$('modo').value!=='planta')return;e.preventDefault();it=+g.dataset.t;rehacer();if(g.dataset.b)return;const P=Motor.planta(leer()),v=P.lineas[it].pos;vivo={base:P.pos.filter(x=>Math.abs(x-v)>.006),v0:v,x:e.clientX,y:e.clientY,F:P.fondo,cola:0};try{$('plano').setPointerCapture(e.pointerId)}catch{}});
+$('plano').addEventListener('pointermove',e=>{if(!vivo)return;const k=+$('plano').dataset.k,q=$('dir').value==='ancho'?e.clientX-vivo.x:e.clientY-vivo.y;const v=Math.round((vivo.v0+q/k)*20)/20;if(v<.4||v>vivo.F-.4||vivo.base.some(b=>Math.abs(b-v)<.4))return;poli([...vivo.base,v]);ir(v);TP=null;plano();$('posT').value=v;cancelAnimationFrame(vivo.cola);vivo.cola=requestAnimationFrame(rehacer)});
+for(const x of['pointerup','pointercancel'])$('plano').addEventListener(x,()=>{if(vivo){vivo=null;rehacer()}});
+$('plano').addEventListener('keydown',e=>{const g=e.target.closest('[data-t]');if(!g||$('modo').value!=='planta')return;const p={ArrowUp:-.05,ArrowLeft:-.05,ArrowDown:.05,ArrowRight:.05}[e.key];if(!p&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();it=+g.dataset.t;const l=Motor.planta(leer()).lineas[it];if(p&&!l.borde){const a=lista();const v=+(l.pos+p).toFixed(2);a[a.findIndex(x=>Math.abs(x-l.pos)<.006)]=v;if(!Motor.planta({...leer(),tij:a.join(',')}).errores.length){poli(a);ir(v)}}rehacer();$('plano').querySelector(`[data-t="${it}"]`)?.focus()});
+const ro2=new ResizeObserver(()=>plano());ro2.observe($('plano').parentElement);
 const elegir=e=>{const g=e.target.closest('[data-i]');if(!g)return;sel=sel===+g.dataset.i?null:+g.dataset.i;dibujar();detalle()};
 $('dib').addEventListener('click',elegir);
 $('dib').addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(!g||!R)return;const n=R.barras.length,p={ArrowRight:1,ArrowLeft:-1,Enter:0,' ':0}[e.key];if(p==null)return;e.preventDefault();sel=(+g.dataset.i+p+n)%n;dibujar();detalle();$('dib').querySelector(`[data-i="${sel}"]`).focus()});
 let ancho=0;const ro=new ResizeObserver(()=>{const w=$('dib').clientWidth;if(w!==ancho){ancho=w;dibujar()}});ro.observe($('dib'));
 const hot=self.claude?.hot;hot?.snapshot?.(()=>leer());
-const inicio=s=>{let g=null;try{g=JSON.parse(localStorage.getItem(KEY))}catch{}const v=s&&s.luz?s:g;poner(v&&!v.modo?null:v);pintarTramos();calcular()};
+const inicio=s=>{let g=null;try{g=JSON.parse(localStorage.getItem(KEY))}catch{}const v=s&&s.luz?s:g;poner(v&&v.tij==null?{...v,modo:'planta'}:v);pintarTramos();calcular()};
 hot?.ready?hot.ready(inicio):inicio(hot?.data);
 if('serviceWorker'in navigator&&self===top&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

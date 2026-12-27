@@ -1,5 +1,7 @@
 // node tijerilla/pruebas.js
-const M = require('./motor.js'), as = require('assert');
+const M = require('./motor.js');
+M.DEF.modo = 'uno'; M.DEF.luz = 14; // las pruebas de una sola tijerilla usan luz y claros directos
+const as = require('assert');
 const cerca = (a, b, tol, m) => as(Math.abs(a - b) <= tol * Math.abs(b), `${m}: ${a} vs ${b}`);
 // Propiedades contra el Manual AISC: L3x3x1/4 (A 1.44 in², rx 0.926, rz 0.585, ȳ 0.836)
 const s = M.catalogo(.9525).find(x => x.id === '3x1/4');
@@ -55,4 +57,13 @@ for (const [a, b] of [[5.1, 5.1], [5.1, 8.9], [3.7, 5.1], [0, 5.1]]) { // peralt
   as(M.disenar({ ...d, H: m.H }).ok && !M.disenar({ ...d, H: m.H - 1 }).ok); for (const f of ['WH', 'HH', 'LL', 'WW']) { const e = { ...d, famC: f[0], famA: f[1] }; for (let H = M.peralteMin(e).H; H <= 400; H += 7) as(M.disenar({ ...e, H }).ok, `${f} ${a}/${b}: ${H} cm supera el mínimo y no cumple`); }
 }
 as(M.optimizar({ ...M.DEF, H: 173 }, 1, true).d.H === 173); as(M.peralteMin({ ...M.DEF, corr: 'C', corrSec: 'C3x4.1' }).ajenos.length);
+{ // planta 13 × 12: posiciones, claros y suma de cargas
+  const d = { ...M.DEF, modo: 'planta', tij: '8,4' }, q = M.disenarPlanta(d);
+  as.deepStrictEqual(q.P.lineas.map(l => [l.pos, l.a, l.b]), [[4, 4, 4], [8, 4, 4]]); as(q.P.luz === 13 && q.ok);
+  as(M.planta({ ...d, dir: 'ancho' }).luz === 12 && M.planta({ ...d, dir: 'ancho' }).fondo === 13);
+  const b = M.disenarPlanta({ ...d, bordes: 'tij' }); as(b.R.length === 4); cerca(b.R.reduce((a, r) => a + 2 * r.RL, 0), 1300 * 13 * 12, 1e-6, 'viva total de la planta');
+  cerca(q.R[0].Ru, M.disenar({ ...M.DEF, luz: 13, claroA: 4, claroB: 4 }).Ru, 1e-9, 'misma tijerilla');
+  as(M.validar({ ...d, tij: '4,4.1' }).length === 1 && M.validar({ ...d, tij: '14' }).length === 1 && !M.validar(d).length);
+  const o = M.optimizarPlanta(d, true); as(o.ok && o.d.H === d.H && o.d.n / +o.d.corrCada === d.n / +d.corrCada);
+}
 console.log('Todas las pruebas pasan');

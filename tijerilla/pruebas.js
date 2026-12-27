@@ -13,13 +13,15 @@ for (const f of ['W', 'C']) for (const x of M.perfiles(f, 'P')) cerca(x.A * .785
   // Manual AISC, W12x26 A992: φMp = 140 kip·ft; con Lb = 14 ft, φMn ≈ 96 kip·ft; φPn con KL = 10 ft ≈ 212 kip (sección esbelta aparte)
   cerca(M.flexion(w, 3515) / 13825.5, 140, .02, 'φMp'); cerca(w.Cw / 268.5, 607, .03, 'Cw'); as(c.Cw / 268.5 <= 16.6 && c.Cw / 268.5 > 12, 'Cw C ' + c.Cw / 268.5); }
 // Combinaciones de perfiles: todas deben resolverse, cumplir al optimizar y conservar el equilibrio
-for (const [famC, famA] of [['L', 'L'], ['H', 'H'], ['W', 'H'], ['W', 'W'], ['W', 'L'], ['H', 'L'], ['L', 'H']]) for (const corr of ['', 'H', 'C', 'W']) for (const tipo of corr ? ['warrenm'] : Object.keys(M.TIPOS)) {
+const parte = process.argv[2]; // vacío: todas; 'perfiles' o 'general' para correrlas en paralelo
+if (parte !== 'general') for (const [famC, famA] of [['L', 'L'], ['H', 'H'], ['W', 'H'], ['W', 'W'], ['W', 'L'], ['H', 'L'], ['L', 'H']]) for (const corr of ['', 'H', 'C', 'W']) for (const tipo of corr ? ['warrenm'] : Object.keys(M.TIPOS)) {
   const sep = corr ? 2.4 : 1.2, o = M.optimizar({ ...M.DEF, famC, famA, corr, sep, tipo, modo: 'rep', Hmax: 110 });
   console.log(famC + famA, corr || '-', tipo, o ? `H${o.d.H} n${o.d.n} ${(o.total / 1e3).toFixed(2)}t (correas ${(o.pesoCorr / 1e3).toFixed(2)} ${o.correa?.sec.nom || ''} ${o.correa ? o.correa.r.toFixed(2) : ''}) ` + o.grupos.map(g => `${g.g} ${g.sec.nom} ${g.r.toFixed(2)} ${g.modo}`).join(' | ') : 'NINGUNA');
   if (!o) continue;
   as(o.barras.filter(m => m.g === 'CI').every(m => m.u * o.h <= 1400 ** 2 / 8 * 1.0001));
   as(o.barras.every(m => m.rev.r <= 1.0001));
 }
+if (parte === 'perfiles') { console.log('Pruebas de perfiles: pasan'); process.exit(); }
 { const a = M.revCorrea({ ...M.DEF, corr: 'W', corrSec: 'W8x18' }, 3, 175); const wu = 1.2 * (350 * 1.75 + 18 * 1.488) + 1.6 * 1300 * 1.75; cerca(a.Mu / 100, wu * 9 / 8, 1e-6, 'Mu correa'); }
 as(M.validar({ ...M.DEF, famC: 'L', famA: 'W' }).length === 1);
 const SC = { ...M.DEF, famC: 'L', famA: 'L', corr: '', sep: 1.2, modo: 'rep', H: 100, n: 16, Hmax: 110 };
@@ -48,4 +50,9 @@ const l = M.disenar(M.DEF).losa; console.log(l);
 as(M.validar({ ...M.DEF, n: 7 }).length === 1 && !M.validar(M.DEF).length);
 as(!M.disenar({ ...M.DEF, famC: 'L', famA: 'L', CI: '2x3/16' }).ok);
 { const a = M.disenar({ ...M.DEF, claroA: 5, claroB: 3 }); as(Math.abs(a.s - 4) < 1e-9 && a.cant === 1 && a.luzC === 5); }
+for (const [a, b] of [[5.1, 5.1], [5.1, 8.9], [3.7, 5.1], [0, 5.1]]) { // peralte mínimo: cumple, y un centímetro menos no
+  const d = { ...M.DEF, claroA: a, claroB: b }, t = Date.now(), m = M.peralteMin(d); console.log('mínimo', a, b, m, Date.now() - t, 'ms');
+  as(M.disenar({ ...d, H: m.H }).ok && !M.disenar({ ...d, H: m.H - 1 }).ok); for (const f of ['WH', 'HH', 'LL', 'WW']) { const e = { ...d, famC: f[0], famA: f[1] }; for (let H = M.peralteMin(e).H; H <= 400; H += 7) as(M.disenar({ ...e, H }).ok, `${f} ${a}/${b}: ${H} cm supera el mínimo y no cumple`); }
+}
+as(M.optimizar({ ...M.DEF, H: 173 }, 1, true).d.H === 173); as(M.peralteMin({ ...M.DEF, corr: 'C', corrSec: 'C3x4.1' }).ajenos.length);
 console.log('Todas las pruebas pasan');

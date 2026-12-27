@@ -38,6 +38,7 @@ button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border:1px 
 button.p{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--t);outline-offset:2px}
 .acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}
+#hmin{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:4px 0 10px;font-size:15px;font-weight:600}#hmin button{padding:6px 14px}
 #err{color:var(--c);font-weight:500;margin-top:14px}#err:empty{display:none}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 12px 10px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:500;color:var(--mut);font-size:14px}.r{text-align:right}thead th{border-bottom:2px solid var(--ink)}
@@ -66,8 +67,8 @@ ul{margin:0;padding-left:20px;max-width:75ch}li{margin-bottom:8px}
   <h2>Datos</h2>
   <div class="cols" id="datos"></div>
   <p id="err" role="alert"></p>
-  <div class="acc"><button class="p" id="opt">Buscar la más liviana</button><button id="copiar">Copiar resumen</button><button id="imprimir" hidden>Imprimir o guardar PDF</button><button id="reset">Volver a los datos iniciales</button><span id="msg" class="mut" role="status"></span></div>
-  <p class="mut np" style="margin-top:12px">«Buscar la más liviana» prueba peraltes hasta el máximo indicado y distintos números de paneles, y deja los perfiles en automático.</p>
+  <div class="acc"><button class="p" id="optH">Optimizar con mi peralte</button><button id="opt">Buscar también el peralte</button><button id="copiar">Copiar resumen</button><button id="imprimir" hidden>Imprimir o guardar PDF</button><button id="reset">Volver a los datos iniciales</button><span id="msg" class="mut" role="status"></span></div>
+  <p class="mut np" style="margin-top:12px">«Optimizar con mi peralte» respeta tu peralte y busca el número de paneles más liviano. «Buscar también el peralte» prueba hasta el máximo indicado. Los dos dejan los perfiles en automático.</p>
 </section>
 
 <section class="band" style="padding-top:0">
@@ -115,11 +116,12 @@ ul{margin:0;padding-left:20px;max-width:75ch}li{margin-bottom:8px}
 const $=i=>document.getElementById(i),f=(v,k=0)=>v.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k}),KEY='tijerilla-v1';
 const opc=(f,u)=>[['','Automático'],...(f?Motor.perfiles(f,u).map(s=>[s.id,s.nom]):[])],ent=o=>Object.entries(o);
 const CAMPOS=[
- ['Paño y tijerilla',[['largo','Largo del paño','m',.1],['modo','Distribución',[['uno','Una, claros distintos'],['rep','Repartidas iguales']]],['claroA','Claro hasta la viga o tijerilla de un lado','m',.1],['claroB','Claro hasta la del otro lado','m',.1],['ancho','Ancho del paño, donde se reparten','m',.1],['luz','Luz de la tijerilla, entre apoyos','m',.1],['sep','Separación máxima','m',.05],['tipo','Tipo de celosía',Object.entries(Motor.TIPOS)],['H','Peralte total','cm',5],['n','Número de paneles','par',2],['Hmax','Peralte máximo al buscar','cm',5]]],
+ ['Paño y tijerilla',[['largo','Largo del paño','m',.1],['modo','Distribución',[['uno','Una, claros distintos'],['rep','Repartidas iguales']]],['claroA','Claro hasta la viga o tijerilla de un lado','m',.1],['claroB','Claro hasta la del otro lado','m',.1],['ancho','Ancho del paño, donde se reparten','m',.1],['luz','Luz de la tijerilla, entre apoyos','m',.1],['sep','Separación máxima','m',.05],['tipo','Tipo de celosía',Object.entries(Motor.TIPOS)],['H','Peralte total, el que quieras desde el mínimo','cm',5],['n','Número de paneles','par',2],['Hmax','Peralte máximo al buscar','cm',5]]],
  ['Cargas y losa',[['viva','Carga viva','kg/m²',50],['muerta','Muerta adicional: piso, techo, ductos','kg/m²',10],['losa','Espesor de la losa','cm',1],['deck','Lámina metálica','kg/m²',1],['fc',"Hormigón f'c",'kg/cm²',10],['defL','Deflexión viva: luz entre','',20],['defT','Deflexión total: luz entre','',20]]],
  ['Correas',[['corr','Tipo de correa',ent(Motor.CORR)],['corrSec','Sección de la correa',opc('W','P')],['corrCada','Colocación',[['1','En cada nudo'],['2','Cada 2 nudos']]]]],
  ['Perfiles de la tijerilla',[['famC','Cordones',ent(Motor.FAM)],['famA','Diagonales y montantes',ent(Motor.FAM)],['aceroT','Acero de los tubos',ent(Motor.TUBOS).map(([k,v])=>[k,v.nom])],['acero','Acero de los angulares',Object.entries(Motor.ACEROS).map(([k,v])=>[k,v.nom])],['gap','Plancha entre angulares','cm',.05],['arr','Líneas de arriostre lateral','',1],...ent(Motor.NOM).map(([k,v])=>[k,v,opc('L')])]]];
 $('datos').innerHTML=CAMPOS.map(([t,c])=>`<div><h3>${t}</h3>${c.map(([k,l,u,st])=>`<label for="${k}"><span>${l}${typeof u=='string'&&u?` <small>${u}</small>`:''}</span>${Array.isArray(u)?`<select id="${k}">${u.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`:`<input id="${k}" type="number" inputmode="decimal" step="any" min="0" data-st="${st}">`}</label>`).join('')}</div>`).join('');
+$('H').closest('label').insertAdjacentHTML('afterend','<div id="hmin" role="status"></div>');
 const claves=Object.keys(Motor.DEF),esTxt=k=>typeof Motor.DEF[k]=='string';
 const llenar=(id,o)=>{const e=$(id),v=e.value;e.innerHTML=o.map(([a,b])=>`<option value="${a}">${b}</option>`).join('');e.value=v;if(e.selectedIndex<0)e.value=''};
 const ajustar=()=>{ // listas según la familia y campos que aplican
@@ -153,16 +155,25 @@ function detalle(){
   $('barra').innerHTML=`<b style="color:var(--ink)">${Motor.NOM[m.g]}, ${R.sec[m.g].nom}</b>, longitud ${f(m.l,1)} cm. Servicio: muerta ${f(m.D/1e3,2)} t, viva ${f(m.Lmin/1e3,2)} a ${f(m.Lmax/1e3,2)} t (tracción positiva). Mayorada: tracción ${f(m.T/1e3,2)} t, compresión ${f(m.C/1e3,2)} t. Resistencia que controla ${f(m.rev.phi/1e3,2)} t${m.rev.M?`; momento ${f(m.rev.M/1e5,3)} de ${f(m.rev.phiM/1e5,3)} t·m`:''}. Demanda/capacidad ${f(m.rev.r,2)}, ${m.rev.modo.toLowerCase()}.`;
 }
 const filas=a=>a.map(([x,y])=>`<tr><td>${x}</td><td class="r"><b>${y}</b></td></tr>`).join('');
+let tMin;
+function minimo(d){ // se calcula aparte para no frenar la escritura
+  clearTimeout(tMin);$('hmin').textContent='Calculando el peralte mínimo…';$('hmin').className='';
+  tMin=setTimeout(()=>{const m=Motor.peralteMin(d),e=$('hmin');
+    if(m.H==null){e.className='no';e.textContent=m.ajenos.length?`Ningún peralte lo resuelve: falla ${m.ajenos.map(x=>x.replace(': demanda/capacidad','').toLowerCase()).join('; ')}.`:'Ningún peralte hasta 400 cm cumple con estos paneles y perfiles.';return}
+    const bajo=d.H<m.H;e.className=bajo||!R.ok?'no':'si';
+    e.innerHTML=`<span>Mínimo exigido: ${f(m.H)} cm. ${bajo?'Tu peralte está por debajo.':R.ok?'Tu peralte cumple.':'Tu peralte lo supera, pero las barras quedan muy largas: ajusta los paneles.'}</span>${bajo?'<button id="usarMin">Usar el mínimo</button>':''}`;
+    if(bajo)$('usarMin').onclick=()=>{$('H').value=m.H;cambio()}},250)}
 function calcular(){
   const d=leer();try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}
   const e=Motor.validar(d);$('err').textContent=e.join(' ');
   $('ver').className='';
-  if(e.length){R=null;sel=null;$('ver').textContent='Corrige los datos para calcular';$('ver').className='no';for(const i of['dib','barra','kpi','grupos','checks','cargas','reac','fab'])$(i).innerHTML='';$('copiar').disabled=true;return}
+  if(e.length){clearTimeout(tMin);$('hmin').textContent='';R=null;sel=null;$('ver').textContent='Corrige los datos para calcular';$('ver').className='no';for(const i of['dib','barra','kpi','grupos','checks','cargas','reac','fab'])$(i).innerHTML='';$('copiar').disabled=true;return}
   $('copiar').disabled=false;
   try{R=Motor.disenar(d)}catch(x){R=null;$('ver').textContent='No se pudo calcular: '+x.message;$('ver').className='no';return}
   if(sel>=R.barras.length)sel=null;
   const mal=R.checks.filter(c=>!c.ok);
   $('ver').textContent=mal.length?`No cumple: ${mal.map(c=>c.nom.replace(': demanda/capacidad','').toLowerCase()).join('; ')}`:'Cumple todas las verificaciones incluidas';$('ver').className=mal.length?'no':'si';
+  minimo(d);
   dibujar();detalle();
   $('kpi').innerHTML=[R.uno?[f(R.s,2)+' m','ancho de losa que carga la tijerilla']:[R.cant,`tijerillas a ${f(R.s,2)} m`],[f(R.peso)+' kg','cada tijerilla'],...(R.correa?[[R.correa.sec.nom,`${R.lineas} correas cada ${f(R.luzLosa,2)} m, ${f(R.pesoCorr)} kg`]]:[]),[f(R.total/1e3,2)+' t',`de acero${R.correa?' con correas':''}, ${f(R.kgm2,1)} kg/m²`],[f(R.fL,2)+' cm',`flecha viva, límite ${f(R.limL,2)} cm`],[f(R.Ru/1e3,1)+' t','reacción mayorada']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
   $('grupos').innerHTML=R.grupos.map(g=>[g.nom,`<b>${g.sec.nom}</b>`,g.T?f(g.T/1e3,1):'0',g.C?f(g.C/1e3,1):'0',`<b class="${g.r>1.0001?'no':''}">${f(g.r,2)}</b>`,g.modo,g.sec.fam==='L'?g.nf:'No lleva',g.sold||'Continuo']).map(c=>'<tr>'+c.map((x,i)=>`<td data-l="${['Elemento','Sección','Tracción (t)','Compresión (t)','Dem./cap.','Controla','Separadores','Soldadura'][i]}">${x}</td>`).join('')+'</tr>').join('');
@@ -179,7 +190,7 @@ const TR=[['C83 a C81',5.1,5.1],['C81 al eje de C13',5.1,8.9],['C40 a C53',3.7,5
 $('tramos').innerHTML=TR.map(([n,a,b],i)=>`<button data-t="${i}">${n}: ${a?a+' m y ':''}${b} m</button>`).join('');
 $('tramos').onclick=e=>{const t=TR[e.target.dataset.t];if(!t)return;$('modo').value='uno';$('claroA').value=t[1];$('claroB').value=t[2];if(!$('corr').value)$('corr').value='W';ajustar();cambio()};
 $('datos').addEventListener('input',cambio);
-$('opt').onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($('opt'),()=>{const r=Motor.optimizar(d);if(!r){$('msg').textContent='Ninguna combinación cumple con esos límites. Prueba menos separación, más peralte máximo o revisa la losa.';return}
+for(const[id,fijo]of[['optH',true],['opt',false]])$(id).onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($(id),()=>{const r=Motor.optimizar(d,d.sep,fijo);if(!r){$('msg').textContent=fijo?'Con ese peralte ningún número de paneles cumple. Usa el mínimo exigido o cambia la correa, la losa o los perfiles.':'Ninguna combinación cumple con esos límites. Prueba menos separación, más peralte máximo o revisa la losa.';return}
   usar(r,`Peralte ${f(r.d.H)} cm con ${r.d.n} paneles: ${f(r.peso)} kg por tijerilla${r.correa?` y ${f(r.pesoCorr)} kg de correas`:''}.`)})};
 $('comp').onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($('comp'),()=>{const c=Motor.comparar(d),mx=Math.max(...c.map(x=>x.r?.total||0));$('msg').textContent='';
   $('comps').innerHTML=c.map((x,i)=>x.r?`<button class="fila bar" data-c="${i}"><span>${x.r.cant} a ${f(x.sep,2)} m<small>Peralte ${f(x.r.d.H)} cm, ${x.r.d.n} paneles</small></span><i><b style="width:${x.r.total/mx*100}%"></b></i><span><b>${f(x.r.total/1e3,2)} t</b><small>${f(x.r.peso)} kg cada una</small></span></button>`:`<div class="bar"><div>A ${f(x.sep,2)} m</div><i></i><div class="no">No cumple con esta losa y peralte</div></div>`).join('');

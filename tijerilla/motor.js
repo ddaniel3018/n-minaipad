@@ -218,9 +218,9 @@ const Motor = (() => {
 
   function validar(d) {
     const lim = { largo: [2, 60, 'Largo del paño'], ancho: [1, 60, 'Ancho del paño'], claroA: [0, 15, 'Claro de correas a un lado'], claroB: [0, 15, 'Claro de correas al otro lado'], luz: [3, 30, 'Luz de la tijerilla'], sep: [.4, 8, 'Separación'],
-      H: [25, 250, 'Peralte'], n: [4, 40, 'Número de paneles'], viva: [0, 5000, 'Carga viva'], losa: [5, 30, 'Espesor de losa'],
+      H: [25, 400, 'Peralte'], n: [4, 40, 'Número de paneles'], viva: [0, 5000, 'Carga viva'], losa: [5, 30, 'Espesor de losa'],
       muerta: [0, 2000, 'Carga muerta adicional'], deck: [0, 100, 'Peso de la lámina'], gap: [.6, 2.5, 'Espesor de plancha'], arr: [0, 20, 'Líneas de arriostre'],
-      defL: [100, 1000, 'Límite de deflexión viva'], defT: [100, 1000, 'Límite de deflexión total'], fc: [175, 500, "f'c"], Hmax: [30, 250, 'Peralte máximo'] };
+      defL: [100, 1000, 'Límite de deflexión viva'], defT: [100, 1000, 'Límite de deflexión total'], fc: [175, 500, "f'c"], Hmax: [30, 400, 'Peralte máximo'] };
     const e = [];
     for (const k in lim) if (!Number.isFinite(d[k]) || d[k] < lim[k][0] || d[k] > lim[k][1]) e.push(`${lim[k][2]}: debe estar entre ${lim[k][0]} y ${lim[k][1]}.`);
     if (d.n % 2) e.push('Número de paneles: debe ser par.');
@@ -287,34 +287,44 @@ const Motor = (() => {
       return o;
     };
     const flecha = r => { const k = d.n / 2; let D = 0, V = 0; for (const m of r.barras) { const f = m.inf[k] * m.l / (sec[m.g].A * E); D += m.D * f; V += m.u * r.wL * f; } return [D, V]; };
-    const extra = { CS: 0, CI: 0 }, tmin = { CS: 0, CI: 0 };
+    const rig = x => x.A * Math.max(1, d.H - 2 * x.y) ** 2; // aporte del cordón a la inercia: un perfil muy alto acerca los ejes
+    const extra = { CS: 0, CI: 0 }, tmin = { CS: 0, CI: 0 }, bmin = { CS: 0, CI: 0 };
     let faltan;
-    for (let it = 0; it < 90; it++) {
+    for (let it = 0; it < 200; it++) {
       R = evaluar(); faltan = [];
-      const prev = Object.values(sec).map(x => x.id).join();
+      const lim = () => [tmin.CS, tmin.CI, bmin.CS, bmin.CI].join(), prev = Object.values(sec).map(x => x.id).join() + lim();
       for (const g of Object.keys(NOM)) {
         const ms = R.barras.filter(m => m.g === g); if (!ms.length) continue;
         if (por(g, d[g])) { sec[g] = por(g, d[g]); continue; }
         const cat = catDe(g);
-        const cand = cat.filter(x => x.A >= (extra[g] || 0) && (g[0] !== 'C' || (x.fam === 'W' || (x.fam === 'H' ? x.b > 6 && x.prof > 6 : x.b > 5 && x.t > .47) && x.t > tmin[g])));
+        const cand = cat.filter(x => (g[0] !== 'C' || rig(x) >= extra[g]) && (g[0] !== 'C' || (x.fam === 'W' || (x.fam === 'H' ? x.b > 6 && x.prof > 6 : x.b > 5 && x.t > .47) && x.t > tmin[g]) && x.B > bmin[g]));
         const peor = x => ms.reduce((a, m) => { const v = revisar(R, m, x); return v.r > a.r ? v : a; }, { r: 0, modo: '' });
-        const ok = cand.find(x => peor(x).r <= 1);
+        // La altura entre ejes cambia con el perfil del cordón y la elección puede oscilar:
+        // tras unas vueltas se conserva el perfil que cumple y solo se permite subir de peso.
+        const fijo = it > 14 && cand.includes(sec[g]);
+        const ok = fijo && peor(sec[g]).r <= 1 ? sec[g] : cand.find(x => (!fijo || x.peso > sec[g].peso) && peor(x).r <= 1);
         if (ok) { sec[g] = ok; continue; }
         faltan.push(g);
         let mj = null; for (const x of cand.length ? cand : cat.slice(-1)) { const v = peor(x); if (!mj || v.r < mj.v.r) mj = { x, v }; }
         sec[g] = mj.x;
         const c = { 'Nudo con el cordón superior': 'CS', 'Nudo con el cordón inferior': 'CI' }[mj.v.modo]; // cordón más grueso si el nudo no alcanza
         if (c && !por(c, d[c])) { const ts = cats.C.map(x => x.t).filter(t => t > sec[c].t + .01); if (ts.length) tmin[c] = Math.min(...ts) - .005; }
+        // cordón más ancho si el alma que hace falta no cabe en él
+        if (g[0] !== 'C' && d.famC !== 'L' && d.famA !== 'L' && !c) {
+          const k = sec.CS.B <= sec.CI.B ? 'CS' : 'CI', bs = cats.C.map(x => x.B).filter(b => b > sec[k].B + .01);
+          if (!por(k, d[k]) && bs.length) bmin[k] = Math.min(...bs) - .005;
+        }
       }
       const [D, V] = flecha(R), cumple = V <= L / d.defL && D + V <= L / d.defT;
       const armz = R.barras.reduce((a, m) => a + sec[m.g].peso * m.l / 100, 0) * 1.1, pp = armz / d.luz;
-      const quieto = prev === Object.values(sec).map(x => x.id).join() && Math.abs(pp - propio) < .5;
-      propio = it > 12 ? Math.max(propio, pp) : pp;
+      const quieto = prev === Object.values(sec).map(x => x.id).join() + lim() && (it > 6 ? pp - propio : Math.abs(pp - propio)) < .02;
+      propio = it > 6 ? Math.max(propio, pp) : pp;
       if (!quieto) continue;
       if (cumple) break;
-      const g = ['CS', 'CI'].filter(k => !por(k, d[k]) && sec[k].A < Math.max(...cats.C.map(x => x.A)) - 1e-6).sort((a, b) => sec[a].A - sec[b].A)[0];
+      const g = ['CS', 'CI'].filter(k => !por(k, d[k]) && rig(sec[k]) < Math.max(...cats.C.map(rig)) - 1e-6).sort((a, b) => rig(sec[a]) - rig(sec[b]))[0];
       if (!g) break;
-      extra[g] = Math.min(...cats.C.map(x => x.A).filter(A => A > sec[g].A + 1e-6));
+      const falta = Math.max(V / (L / d.defL), (D + V) / (L / d.defT)), rs = cats.C.map(rig), tope = Math.max(...rs);
+      extra[g] = Math.min(...rs.filter(v => v > rig(sec[g]) + 1e-6 && v >= Math.min(tope, rig(sec[g]) * (1 + (falta - 1) / 2))));
     }
     R = evaluar();
     R.barras.forEach(m => m.rev = revisar(R, m, sec[m.g]));
@@ -383,10 +393,10 @@ const Motor = (() => {
   }
 
   // Busca peralte y número de paneles de menor peso con todo cumpliendo
-  function optimizar(d, sep = d.sep) {
+  function optimizar(d, sep = d.sep, fijo = false) { // fijo: respeta el peralte del usuario
     let best = null; const L = d.luz * 100;
     const libre = { ...d, sep, CS: '', CI: '', DE: '', DI: '', M: '' };
-    const Hs = new Set([d.Hmax]); for (let H = Math.ceil(Math.max(25, L / 24) / 5) * 5; H <= d.Hmax; H += 5) Hs.add(H);
+    const Hs = new Set([fijo ? d.H : d.Hmax]); if (!fijo) for (let H = Math.ceil(Math.max(25, L / 24) / 5) * 5; H <= d.Hmax; H += 5) Hs.add(H);
     for (const H of Hs) for (let n = 4; n <= 40; n += 2) {
       const p = L / n; if (p < 45 || p > 200) continue;
       const a = Math.atan(H / (d.tipo === 'warren' ? p / 2 : p)) * 180 / Math.PI; if (a < 35 || a > 68) continue;
@@ -394,6 +404,20 @@ const Motor = (() => {
       if (r.ok && (!best || r.total < best.total - .01)) best = r;
     }
     return best;
+  }
+  // Menor peralte (cm) con el que cumple todo, con los paneles y perfiles elegidos.
+  // Devuelve { H } o { H: null, ajenos } si lo que falla no depende del peralte (losa o correa).
+  function peralteMin(d) {
+    const L = d.luz * 100, h0 = Math.max(25, Math.ceil(L / 24)), prueba = H => disenar({ ...d, H });
+    const r0 = prueba(h0); if (r0.ok) return { H: h0 };
+    const ajenos = r0.checks.filter(c => !c.ok && /^(Losa|Correa)/.test(c.nom)).map(c => c.nom);
+    if (ajenos.length) return { H: null, ajenos };
+    let a = h0;
+    for (let H = h0 + 10; H <= 400; H += 10) {
+      if (prueba(H).ok) { for (let k = a + 1; k < H; k++) if (prueba(k).ok) return { H: k }; return { H }; }
+      a = H;
+    }
+    return { H: null, ajenos: [] };
   }
   function comparar(d) {
     const out = [], vistos = new Set();
@@ -403,6 +427,6 @@ const Motor = (() => {
     }
     return out;
   }
-  return { DEF, ACEROS, TUBOS, FAM, CORR, perfiles, acero, flexion, nudo, revCorrea, TIPOS, NOM, catalogo, disenar, optimizar, comparar, validar, compresion };
+  return { DEF, ACEROS, TUBOS, FAM, CORR, perfiles, acero, flexion, nudo, revCorrea, TIPOS, NOM, catalogo, disenar, optimizar, peralteMin, comparar, validar, compresion };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;

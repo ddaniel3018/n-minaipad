@@ -1,0 +1,15 @@
+{
+  "name": "Diseño de tijerillas",
+  "short_name": "Tijerillas",
+  "description": "Diseño de tijerillas de acero para losas. Funciona sin internet.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d8d8d4",
+  "theme_color": "#d8d8d4",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

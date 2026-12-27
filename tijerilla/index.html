@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diseño de tijerillas</title>
+<meta name="claude:search" content="Calculadora para diseñar tijerillas de acero (joists, vigas de celosía) que soportan una losa. Se escriben la luz, la separación, las cargas y el peralte, y la página elige los angulares, dibuja la tijerilla con sus fuerzas y muestra las verificaciones, soldaduras y materiales. Dibujo técnico sobre gris hormigón, con barras en rojo óxido y azul.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tijerillas">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#141413,#f0efeb);--mut:light-dark(#5b5a56,#aeaca5);--con:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#c4c3bd,#474642);--c:light-dark(#a3341c,#ff8d70);--t:light-dark(#17557f,#7cc0ee);--losa:light-dark(#a9a8a1,#5d5c57);--ok:light-dark(#14532d,#8fdca8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.band>*{max-width:1240px;margin-inline:auto}
+.top{background:var(--con);padding-top:max(24px,env(safe-area-inset-top,0px))}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0;letter-spacing:-.015em}
+h1{font-size:clamp(30px,4.2vw,44px)}h2{font-size:26px;margin-bottom:16px}h3{font-size:17px;margin-bottom:10px}
+p{margin:0;max-width:70ch}.mut{color:var(--mut);font-size:15px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 28px}
+#ver{font-weight:600;font-size:18px}.si{color:var(--ok)}.no{color:var(--c)}
+#dib{display:block;width:100%;margin-top:20px}#dib text{font:500 13px "Hanken Grotesk",system-ui,sans-serif;fill:var(--ink)}
+#dib g.b{cursor:pointer;outline-offset:2px}
+#barra{min-height:3em;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px 24px;margin-top:20px}
+.kpi b{display:block;font-size:clamp(24px,3vw,34px);font-weight:600;line-height:1.1;letter-spacing:-.02em}.kpi span{font-size:14px;color:var(--mut)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:28px 36px}
+label{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,150px);align-items:center;gap:10px;padding:5px 0;font-size:15px;line-height:1.25}
+label small{color:var(--mut);font-size:13px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:6px 10px;color:var(--ink);background:var(--bg);border:1px solid var(--mut);border-radius:4px}
+input[aria-invalid=true]{border:2px solid var(--c)}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 18px;border:1px solid var(--ink);border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}
+button.p{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}
+#err{color:var(--c);font-weight:500;margin-top:14px}#err:empty{display:none}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 12px 10px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:14px}.r{text-align:right}thead th{border-bottom:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(60px,2fr) minmax(0,1.5fr);gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.bar small{display:block;color:var(--mut);font-size:13px}.bar i{display:block;height:16px;background:var(--con);position:relative}.bar i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}.bar .no~*,.bar.mal i b{background:var(--c)}
+button.fila{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 0;font-weight:400;text-align:left}
+ul{margin:0;padding-left:20px;max-width:75ch}li{margin-bottom:8px}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1.6fr) minmax(40px,1fr) minmax(0,1.3fr)}.stack{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 9em;text-align:left}.stack td::before{content:attr(data-l);float:left;width:8.5em;margin-left:-9em;color:var(--mut)}}
+@media print{:root{color-scheme:light}.np,.acc,#barra{display:none!important}.band{padding:10px 0}.top{background:none}h2{margin-bottom:8px}label{padding:1px 0}input,select{border:0;min-height:0;padding:0;appearance:none}table{font-size:12px}tr,.bar{break-inside:avoid}body{font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.scroll{overflow:visible}}
+</style>
+</head>
+<body>
+<section class="band top">
+  <div class="head"><h1>Diseño de tijerillas</h1><p id="ver" role="status"></p></div>
+  <svg id="dib" role="group" aria-label="Elevación de la tijerilla"></svg>
+  <p id="barra" class="mut"></p>
+  <div class="kpi" id="kpi"></div>
+</section>
+
+<section class="band">
+  <h2>Datos</h2>
+  <div class="cols" id="datos"></div>
+  <p id="err" role="alert"></p>
+  <div class="acc"><button class="p" id="opt">Buscar la más liviana</button><button id="copiar">Copiar resumen</button><button id="imprimir" hidden>Imprimir o guardar PDF</button><button id="reset">Volver a los datos iniciales</button><span id="msg" class="mut" role="status"></span></div>
+  <p class="mut np" style="margin-top:12px">«Buscar la más liviana» prueba peraltes hasta el máximo indicado y distintos números de paneles, y deja los angulares en automático.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Angulares</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Elemento</th><th>Sección</th><th>Tracción (t)</th><th>Compresión (t)</th><th>Demanda / capacidad</th><th>Controla</th><th>Separadores por barra</th><th>Soldadura por angular y extremo</th></tr></thead><tbody id="grupos"></tbody></table></div>
+  <p class="mut" style="margin-top:12px">Fuerzas mayoradas. Todos los elementos son dos angulares espalda con espalda, con la plancha de nudo entre ellos. Los separadores son planchitas soldadas entre los dos angulares, repartidas entre nudos. Soldadura de filete E70.</p>
+</section>
+
+<section class="band" style="padding-top:0"><h2>Verificaciones</h2><div id="checks"></div></section>
+
+<section class="band" style="padding-top:0">
+  <div class="cols">
+    <div><h3>Cargas</h3><table><tbody id="cargas"></tbody></table></div>
+    <div><h3>Reacción en cada apoyo</h3><table><tbody id="reac"></tbody></table></div>
+    <div><h3>Fabricación y losa</h3><table><tbody id="fab"></tbody></table></div>
+  </div>
+</section>
+
+<section class="band np" style="padding-top:0">
+  <h2>¿A qué separación conviene?</h2>
+  <p class="mut">Peso total de acero de las tijerillas del paño, optimizando cada una. Toca una fila para usarla.</p>
+  <div class="acc" style="margin:14px auto"><button id="comp">Comparar separaciones</button></div>
+  <div id="comps"></div>
+</section>
+
+<section class="band top" style="padding-top:clamp(24px,3.5vw,48px)">
+  <h2>Hipótesis y alcance</h2>
+  <ul>
+    <li>Armadura articulada, simplemente apoyada y resuelta por rigidez directa. La viva se coloca en la posición parcial más desfavorable para cada barra. No se cuenta la acción compuesta con la losa.</li>
+    <li>Combinaciones: 1.4D y 1.2D + 1.6L. Resistencias por AISC 360 (LRFD), incluidos pandeo flexotorsional, esbeltez modificada de barras armadas y alas esbeltas. El cortante de las diagonales no baja del 25 % de la reacción (práctica SJI).</li>
+    <li>El cordón superior se revisa a flexocompresión con M = w·p²/10: en servicio, arriostrado por la losa; y durante el vaciado, arriostrado solo en las líneas indicadas, con 100 kg/m² de carga de construcción. Requiere que la lámina quede fijada al cordón.</li>
+    <li>La losa se revisa como maciza en una dirección, con acero fy 4,200 kg/cm² y sin contar la lámina como refuerzo. No se revisan cargas concentradas (montacargas, estantes).</li>
+    <li>El peso incluye 10 % para planchas, separadores y soldadura.</li>
+    <li>No incluye: planchas de nudo, asiento y anclaje, empalmes de los cordones (deben desarrollar toda la resistencia del angular), vigas y columnas de apoyo, viento, sismo ni el diafragma. Hay que completarlos y contrastar cargas y combinaciones con los reglamentos dominicanos (R-001, R-028, R-033) vigentes.</li>
+  </ul>
+  <p style="margin-top:14px;font-weight:600">Es una ayuda de cálculo: el ingeniero responsable debe revisar, completar y firmar el diseño antes de fabricar.</p>
+</section>
+
+<script src="motor.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),f=(v,k=0)=>v.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k}),KEY='tijerilla-v1';
+const opc=()=>[['','Automático'],...Motor.catalogo(.95).map(s=>[s.id,s.nom])];
+const CAMPOS=[
+ ['Paño y tijerilla',[['largo','Largo del paño','m',.1],['ancho','Ancho del paño, donde se reparten','m',.1],['luz','Luz de la tijerilla, entre apoyos','m',.1],['sep','Separación máxima','m',.05],['tipo','Tipo de celosía',Object.entries(Motor.TIPOS)],['H','Peralte total','cm',5],['n','Número de paneles','par',2],['Hmax','Peralte máximo al buscar','cm',5]]],
+ ['Cargas y losa',[['viva','Carga viva','kg/m²',50],['muerta','Muerta adicional: piso, techo, ductos','kg/m²',10],['losa','Espesor de la losa','cm',1],['deck','Lámina metálica','kg/m²',1],['fc',"Hormigón f'c",'kg/cm²',10],['defL','Deflexión viva: luz entre','',20],['defT','Deflexión total: luz entre','',20]]],
+ ['Acero y secciones',[['acero','Acero de los angulares',Object.entries(Motor.ACEROS).map(([k,v])=>[k,v.nom])],['gap','Plancha entre angulares','cm',.05],['arr','Líneas de arriostre lateral','',1],...Object.entries(Motor.NOM).map(([k,v])=>[k,v,opc()])]]];
+$('datos').innerHTML=CAMPOS.map(([t,c])=>`<div><h3>${t}</h3>${c.map(([k,l,u,st])=>`<label for="${k}"><span>${l}${typeof u=='string'&&u?` <small>${u}</small>`:''}</span>${Array.isArray(u)?`<select id="${k}">${u.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`:`<input id="${k}" type="number" inputmode="decimal" step="any" min="0" data-st="${st}">`}</label>`).join('')}</div>`).join('');
+const claves=Object.keys(Motor.DEF),esTxt=k=>typeof Motor.DEF[k]=='string';
+const poner=d=>claves.forEach(k=>{const e=$(k),v=d?.[k]??Motor.DEF[k];e.value=v;if(esTxt(k)&&e.selectedIndex<0)e.value=Motor.DEF[k]});
+const leer=()=>Object.fromEntries(claves.map(k=>[k,esTxt(k)?$(k).value:$(k).value===''?NaN:+$(k).value]));
+let R=null,sel=null;
+const COL=m=>m.T>m.C?'var(--t)':'var(--c)';
+
+function dibujar(){
+  if(!R)return;
+  const sv=$('dib'),W=sv.clientWidth||700,mx=W<500?16:44,L=R.d.luz*100,k=(W-2*mx)/L,kv=Math.max(k,Math.min(k*1.6,110/R.h)),top=54,X=x=>mx+x*k,Y=y=>top-y*kv,bot=Y(-R.h);
+  const N=R.geo.nodos,l=(x1,y1,x2,y2,c='var(--ink)',w=1,e='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${e}/>`;
+  const H=bot+54;sv.setAttribute('height',H);sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s=`<rect x="0" y="${top-20}" width="${W}" height="16" fill="var(--losa)"/><text x="${mx}" y="${top-27}">Losa ${f(R.d.losa)} cm, viva ${f(R.d.viva)} kg/m²</text>`;
+  for(const x of [0,L])s+=`<path d="M${X(x)} ${top+3}l-9 14h18z" fill="var(--ink)"/>`;
+  for(let i=1;i<=R.d.arr;i++){const x=X(L*i/(R.d.arr+1));s+=l(x,top-4,x,top+6,'var(--ink)',3)+l(x,bot-5,x,bot+5,'var(--ink)',3)}
+  R.barras.forEach((m,i)=>{const[a,b]=[N[m.a],N[m.b]],p=[X(a[0]),Y(a[1]),X(b[0]),Y(b[1])],w=m.g[0]=='C'?6:m.g=='M'?2.5:3.5;
+    s+=`<g class="b" data-i="${i}" tabindex="${m.g==='CS'&&i||m.g!=='CS'?-1:0}">${sel===i?l(...p,'var(--ink)',w+7,'stroke-opacity=".35"'):''}${l(...p,COL(m),w,'stroke-linecap="round"')}${l(...p,'transparent',18)}</g>`});
+  s+=l(X(0),bot+26,X(L),bot+26)+[0,L].map(x=>l(X(x),bot+20,X(x),bot+32)).join('')+`<text x="${W/2}" y="${bot+46}" text-anchor="middle">Luz ${f(R.d.luz,2)} m, ${R.d.n} paneles, peralte ${f(R.d.H)} cm${kv>k*1.01&&W>=500?' (altura exagerada en el dibujo)':''}</text>`;
+  sv.innerHTML=s;
+}
+function detalle(){
+  const m=sel!=null&&R?.barras[sel];if(!m){$('barra').innerHTML='<span style="color:var(--c);font-weight:600">Rojo: compresión.</span> <span style="color:var(--t);font-weight:600">Azul: tracción.</span> Toca una barra para ver sus fuerzas. Las marcas negras son las líneas de arriostre.';return}
+  $('barra').innerHTML=`<b style="color:var(--ink)">${Motor.NOM[m.g]}, ${R.sec[m.g].nom}</b>, longitud ${f(m.l,1)} cm. Servicio: muerta ${f(m.D/1e3,2)} t, viva ${f(m.Lmin/1e3,2)} a ${f(m.Lmax/1e3,2)} t (tracción positiva). Mayorada: tracción ${f(m.T/1e3,2)} t, compresión ${f(m.C/1e3,2)} t. Resistencia que controla ${f(m.rev.phi/1e3,2)} t${m.rev.M?`; momento ${f(m.rev.M/1e5,3)} de ${f(m.rev.phiM/1e5,3)} t·m`:''}. Demanda/capacidad ${f(m.rev.r,2)}, ${m.rev.modo.toLowerCase()}.`;
+}
+const filas=a=>a.map(([x,y])=>`<tr><td>${x}</td><td class="r"><b>${y}</b></td></tr>`).join('');
+function calcular(){
+  const d=leer();try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}
+  const e=Motor.validar(d);$('err').textContent=e.join(' ');
+  $('ver').className='';
+  if(e.length){R=null;sel=null;$('ver').textContent='Corrige los datos para calcular';$('ver').className='no';for(const i of['dib','barra','kpi','grupos','checks','cargas','reac','fab'])$(i).innerHTML='';$('copiar').disabled=true;return}
+  $('copiar').disabled=false;
+  try{R=Motor.disenar(d)}catch(x){R=null;$('ver').textContent='No se pudo calcular: '+x.message;$('ver').className='no';return}
+  if(sel>=R.barras.length)sel=null;
+  const mal=R.checks.filter(c=>!c.ok);
+  $('ver').textContent=mal.length?`No cumple: ${mal.map(c=>c.nom.replace(': demanda/capacidad','').toLowerCase()).join('; ')}`:'Cumple todas las verificaciones incluidas';$('ver').className=mal.length?'no':'si';
+  dibujar();detalle();
+  $('kpi').innerHTML=[[R.cant,`tijerillas a ${f(R.s,2)} m`],[f(R.peso)+' kg','cada tijerilla'],[f(R.total/1e3,2)+' t',`de acero en el paño, ${f(R.kgm2,1)} kg/m²`],[f(R.fL,2)+' cm',`flecha viva, límite ${f(R.limL,2)} cm`],[f(R.Ru/1e3,1)+' t','reacción mayorada']].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('grupos').innerHTML=R.grupos.map(g=>[g.nom,`<b>${g.sec.nom}</b>`,g.T?f(g.T/1e3,1):'0',g.C?f(g.C/1e3,1):'0',`<b class="${g.r>1.0001?'no':''}">${f(g.r,2)}</b>`,g.modo,g.nf,g.sold?`${{2:'1/8',3:'3/16',4:'1/4',5:'5/16'}[g.sold.w]}", ${f(g.sold.talon,1)} cm talón + ${f(g.sold.punta,1)} cm punta`:'Continuo']).map(c=>'<tr>'+c.map((x,i)=>`<td data-l="${['Elemento','Sección','Tracción (t)','Compresión (t)','Dem./cap.','Controla','Separadores','Soldadura'][i]}">${x}</td>`).join('')+'</tr>').join('');
+  $('checks').innerHTML=R.checks.map(c=>`<div class="bar ${c.ok?'':'mal'}"><div>${c.nom.replace(': demanda/capacidad','')}<small>${c.ref}</small></div><i><b style="width:${Math.min(100,c.val/c.lim*100)}%"></b></i><div><b>${f(c.val,2)}</b> de ${f(c.lim,2)} ${c.uni}<small class="${c.ok?'si':'no'}">${c.ok?'Cumple':'No cumple'}</small></div></div>`).join('');
+  $('cargas').innerHTML=filas([['Losa',f(24*d.losa)+' kg/m²'],['Lámina + muerta adicional',f(d.deck+d.muerta)+' kg/m²'],['Peso propio de la tijerilla',f(R.propio,1)+' kg/m'],['Muerta por tijerilla',f(R.wD*100)+' kg/m'],['Viva por tijerilla',f(R.wL*100)+' kg/m'],['Mayorada por tijerilla',f(R.wu*100)+' kg/m'],['Momento mayorado al centro',f(R.Mu/1e5,1)+' t·m'],['Viva total en el paño',f(d.viva*d.largo*d.ancho/1e3,1)+' t']]);
+  $('reac').innerHTML=filas([['Muerta',f(R.RD/1e3,2)+' t'],['Viva',f(R.RL/1e3,2)+' t'],['Servicio, D + L',f((R.RD+R.RL)/1e3,2)+' t'],['Mayorada',f(R.Ru/1e3,2)+' t'],['Mayorada por metro de viga de apoyo',f(R.Ru/R.s/1e3,1)+' t/m']]);
+  $('fab').innerHTML=filas([['Contraflecha sugerida (muerta)',f(R.fD,1)+' cm'],['Ángulo de las diagonales',R.ang.map(a=>f(a)).filter((a,i,s)=>s.indexOf(a)==i).join(' a ')+'°'],['Altura entre ejes de cordones',f(R.h,1)+' cm'],['Arriostre lateral cada',f(R.arr/100,2)+' m'],['Frecuencia con carga muerta',f(R.frec,1)+' Hz'],['Losa: acero requerido, arriba y abajo',f(R.losa.As,2)+' cm²/m'],['Hormigón de la losa',f(d.largo*d.ancho*d.losa/100,1)+' m³']]);
+}
+const cambio=()=>{sel=null;$('comps').innerHTML='';$('msg').textContent='';calcular()};
+const pensar=(b,fn)=>{b.disabled=true;$('msg').textContent='Calculando…';setTimeout(()=>{try{fn()}catch(e){$('msg').textContent='Error: '+e.message}b.disabled=false},30)};
+const usar=(r,t)=>{for(const k of['CS','CI','DE','DI','M'])$(k).value='';$('H').value=r.d.H;$('n').value=r.d.n;$('sep').value=+r.s.toFixed(3);sel=null;calcular();$('msg').textContent=t};
+$('datos').addEventListener('input',cambio);
+$('opt').onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($('opt'),()=>{const r=Motor.optimizar(d);if(!r){$('msg').textContent='Ninguna combinación cumple con esos límites. Prueba menos separación, más peralte máximo o revisa la losa.';return}
+  usar(r,`Peralte ${f(r.d.H)} cm con ${r.d.n} paneles: ${f(r.peso)} kg por tijerilla.`)})};
+$('comp').onclick=()=>{const d=leer();if(Motor.validar(d).length)return;pensar($('comp'),()=>{const c=Motor.comparar(d),mx=Math.max(...c.map(x=>x.r?.total||0));$('msg').textContent='';
+  $('comps').innerHTML=c.map((x,i)=>x.r?`<button class="fila bar" data-c="${i}"><span>${x.r.cant} a ${f(x.sep,2)} m<small>Peralte ${f(x.r.d.H)} cm, ${x.r.d.n} paneles</small></span><i><b style="width:${x.r.total/mx*100}%"></b></i><span><b>${f(x.r.total/1e3,2)} t</b><small>${f(x.r.peso)} kg cada una</small></span></button>`:`<div class="bar"><div>A ${f(x.sep,2)} m</div><i></i><div class="no">No cumple con esta losa y peralte</div></div>`).join('');
+  $('comps').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const r=c[b.dataset.c].r;usar(r,`Separación de ${f(r.s,2)} m aplicada.`);scrollTo({top:0})})})};
+$('reset').onclick=()=>{poner(Motor.DEF);cambio()};
+$('copiar').onclick=async()=>{const d=R.d,t=[`TIJERILLA, luz ${d.luz} m, paño ${d.largo} × ${d.ancho} m`,`${Motor.TIPOS[d.tipo]}, peralte ${d.H} cm, ${d.n} paneles de ${f(R.p,1)} cm, acero ${Motor.ACEROS[d.acero].nom}`,`${R.cant} unidades a ${f(R.s,2)} m, ${f(R.peso)} kg c/u, ${f(R.total)} kg en total`,`Cargas: viva ${f(d.viva)} kg/m², losa ${d.losa} cm, muerta adicional ${d.muerta} + lámina ${d.deck} kg/m²`,...R.grupos.map(g=>`${g.nom}: ${g.sec.nom}, T ${f(g.T/1e3,1)} t, C ${f(g.C/1e3,1)} t, D/C ${f(g.r,2)}`),`Reacción: D ${f(R.RD/1e3,2)} t, L ${f(R.RL/1e3,2)} t, mayorada ${f(R.Ru/1e3,2)} t`,`Flecha viva ${f(R.fL,2)} cm (límite ${f(R.limL,2)}), total ${f(R.fL+R.fD,2)} cm (límite ${f(R.limT,2)})`,R.ok?'Cumple las verificaciones incluidas.':'NO CUMPLE: '+R.checks.filter(c=>!c.ok).map(c=>c.nom).join('; '),'Pendiente de revisión y firma del ingeniero responsable.'].join('\n');
+  try{await navigator.clipboard.writeText(t);$('msg').textContent='Resumen copiado.'}catch{$('msg').textContent='El navegador no permitió copiar.'}};
+if(self===top){$('imprimir').hidden=false;$('imprimir').onclick=()=>print()}
+const elegir=e=>{const g=e.target.closest('[data-i]');if(!g)return;sel=sel===+g.dataset.i?null:+g.dataset.i;dibujar();detalle()};
+$('dib').addEventListener('click',elegir);
+$('dib').addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(!g||!R)return;const n=R.barras.length,p={ArrowRight:1,ArrowLeft:-1,Enter:0,' ':0}[e.key];if(p==null)return;e.preventDefault();sel=(+g.dataset.i+p+n)%n;dibujar();detalle();$('dib').querySelector(`[data-i="${sel}"]`).focus()});
+let ancho=0;const ro=new ResizeObserver(()=>{const w=$('dib').clientWidth;if(w!==ancho){ancho=w;dibujar()}});ro.observe($('dib'));
+const hot=self.claude?.hot;hot?.snapshot?.(()=>leer());
+const inicio=s=>{let g=null;try{g=JSON.parse(localStorage.getItem(KEY))}catch{}poner(s&&s.luz?s:g);calcular()};
+hot?.ready?hot.ready(inicio):inicio(hot?.data);
+if('serviceWorker'in navigator&&self===top&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

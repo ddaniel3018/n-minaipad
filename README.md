@@ -7,3 +7,10 @@ Los datos se guardan solo en el dispositivo (IndexedDB). Haz respaldos desde **A
 1. Abre la dirección de GitHub Pages en **Safari**.
 2. Toca **Compartir → Agregar a pantalla de inicio**.
 3. Ábrela una vez con internet; después funciona sin conexión.
+
+# Diseño de tijerillas (`tijerilla/`)
+
+App aparte para diseñar tijerillas de acero (celosía de angulares) que soportan una losa: fuerzas, selección de angulares (AISC 360 LRFD), deflexiones, soldaduras, peso y reacciones. Se abre en `/tijerilla/` y también funciona sin internet.
+
+- `motor.js`: el cálculo, sin interfaz. Pruebas: `node tijerilla/pruebas.js`.
+- Es una ayuda de cálculo; el ingeniero responsable revisa y firma.
